@@ -1,0 +1,10 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><title>Uji emosi</title><style>body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"../three/three.module.js"}}</script>
+<script type="module">
+import * as T from "three"; import { lingkungan, doff } from "./bahan.js"; import { buatTokoh } from "./tokoh.js"; import { EMOSI } from "./gerak.js";
+const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(1080, 1350); r.shadowMap.enabled = true; r.toneMapping = T.NeutralToneMapping;
+const s = new T.Scene(); s.background = new T.Color("#ffdcd4"); s.environment = lingkungan(r); s.environmentIntensity = 0.62; const l = new T.DirectionalLight("#fff0e0", 2.1); l.position.set(-4, 9, 7); s.add(l);
+Object.entries(EMOSI).forEach(([n, e], i) => { const k = buatTokoh(["kulit", "flek"][i % 2 ^ (Math.floor(i / 4) % 2)]); s.add(k.akar); k.pose({ ...e, x: ((i % 4) - 1.5) * 2.25, y: 2 - Math.floor(i / 4) * 2.55, besar: 1 }); });
+const kam = new T.PerspectiveCamera(22, 1080 / 1350, .1, 90); kam.position.set(0, .4, 24); kam.lookAt(0, .3, 0);
+window.DURASI = 1; window.bingkai = () => { r.render(s, kam); return r.domElement.toDataURL("image/jpeg", .93); }; window.siap = true;
+</script></html>

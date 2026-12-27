@@ -18,8 +18,8 @@ export const BENDA = {
     return (u, p) => { const a = p.pada(p.tokoh), s = Math.max(0.001, pegas(u, 6, 12)) * Math.max(1.05, a.tinggi * a.besar * 0.6); for (const x of [m, r]) { x.position.set(a.x, a.y + a.tinggi * a.besar * 0.48, a.z); x.scale.setScalar(s); } m.material.opacity = 0.2 + 0.1 * Math.exp(-((u % 0.9) * 6)); };
   },
   busa(g) {
-    const b = Array.from({ length: 34 }, (_, i) => { const m = new T.Mesh(new T.SphereGeometry(0.1 + acak(i) * 0.2, 24, 18), bening(["#ffffff", "#e6f7ff", "#fff0f7"][i % 3], 0.55)); g.add(m); return m; });
-    return (u, p) => { const a = p.tokoh ? p.pada(p.tokoh) : { x: 0, y: 0, z: 0.4, besar: 1, tinggi: 1.6 }; b.forEach((m, i) => { const w = (u * 0.42 + acak(i + 3)) % 1, s = Math.sin(w * Math.PI); m.position.set(a.x + (acak(i + 40) - 0.5) * 2.5 + Math.sin(u * 2 + i) * 0.1, a.y + w * 2.8, a.z + 0.3 + acak(i + 9) * 0.7); m.scale.setScalar(Math.max(0.001, s * jepit(u * 3, 0, 1))); }); };
+    const b = Array.from({ length: 30 }, (_, i) => { const m = new T.Mesh(new T.SphereGeometry(0.1 + acak(i) * 0.2, 24, 18), bening(["#ffffff", "#e6f7ff", "#fff0f7"][i % 3], 0.55)); g.add(m); return m; });
+    return (u, p) => { const a = p.tokoh ? p.pada(p.tokoh) : { x: 0, y: 0, z: 0.4, besar: 1, tinggi: 1.6 }; b.forEach((m, i) => { const w = (u * 0.42 + acak(i + 3)) % 1, s = Math.sin(w * Math.PI); const sisi = i % 2 ? 1 : -1, jauh = 0.55 + acak(i + 40) * 0.75, tengah = i % 5 === 0; m.position.set(a.x + (tengah ? (acak(i + 40) - 0.5) * 1.1 : sisi * jauh) + Math.sin(u * 2 + i) * 0.08, a.y + (tengah ? 0.1 + w * 0.35 : w * 2.7), a.z + (tengah ? 0.75 : 0.1 + acak(i + 9) * 0.5)); m.scale.setScalar(Math.max(0.001, s * jepit(u * 3, 0, 1))); }); };
   },
   kilau(g) {
     const s = new T.Shape(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, r = i % 2 ? 0.22 : 1; s[i ? "lineTo" : "moveTo"](Math.sin(a) * r, Math.cos(a) * r); } const geo = new T.ShapeGeometry(s);

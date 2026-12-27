@@ -4,7 +4,7 @@ import asyncio, base64, functools, http.server, subprocess, sys, threading, time
 from pathlib import Path
 from playwright.async_api import async_playwright
 
-FPS, PEKERJA, SINI = 24, 6, Path(__file__).parent
+FPS, PEKERJA, SINI = 24, int(__import__("os").environ.get("PEKERJA", 6)), Path(__file__).parent
 HAL = sys.argv[1]
 
 

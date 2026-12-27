@@ -15,6 +15,8 @@ function lembut(m, tepi = 0.32, tembus = 0.16) {
 }
 export const vinil = (color, o = {}) => { const { tepi, tembus, ...lain } = o; return lembut(new T.MeshPhysicalMaterial({ color, roughness: 0.42, clearcoat: 0.75, clearcoatRoughness: 0.16, ...lain }), tepi, tembus); };
 export const doff = (color, o = {}) => { const { tepi = 0.2, tembus = 0.14, ...lain } = o; return lembut(new T.MeshStandardMaterial({ color, roughness: 0.7, ...lain }), tepi, tembus); };
+// Lantai memenuhi setengah layar, jadi memakai bahan paling ringan. Cahaya ruangnya diganti pancaran warna sendiri.
+export const lantaiRingan = (color, o = {}) => lembut(new T.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: 0.36, ...o }), 0.16, 0.14);
 export const emas = (color = "#f3c264", o = {}) => lembut(new T.MeshPhysicalMaterial({ color, metalness: 0.45, roughness: 0.28, clearcoat: 0.5, ...o }), 0.3, 0.3);
 
 export function jala(g, m, bayang = true) { const x = new T.Mesh(g, m); x.castShadow = bayang; x.receiveShadow = true; return x; }

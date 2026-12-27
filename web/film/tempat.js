@@ -1,6 +1,6 @@
 // Tempat kejadian. Bagian "jauh" dirender terpisah lalu diburamkan, jadi tokohnya selalu menonjol.
 import * as T from "three";
-import { vinil, doff, emas, jala, profil, membulat, lengkung, kanvas, acak } from "./bahan.js";
+import { vinil, doff, lantaiRingan, emas, jala, profil, membulat, lengkung, kanvas, acak } from "./bahan.js";
 
 const kotak = (w, h, d, r = 0.08) => { const s = new T.Shape(), x = -w / 2 + r, y = -h / 2 + r, a = w - 2 * r, b = h - 2 * r; s.moveTo(x, y - r); s.lineTo(x + a, y - r); s.quadraticCurveTo(x + a + r, y - r, x + a + r, y); s.lineTo(x + a + r, y + b); s.quadraticCurveTo(x + a + r, y + b + r, x + a, y + b + r); s.lineTo(x, y + b + r); s.quadraticCurveTo(x - r, y + b + r, x - r, y + b); s.lineTo(x - r, y); s.quadraticCurveTo(x - r, y - r, x, y - r); const g = new T.ExtrudeGeometry(s, { depth: Math.max(0.01, d - 2 * r * 0.6), bevelEnabled: true, bevelSize: r * 0.6, bevelThickness: r * 0.6, bevelSegments: 2, curveSegments: 5 }); g.translate(0, 0, -d / 2 + r * 0.6); g.scale((w) / (w + r * 1.2), h / (h + r * 1.2), 1); return g; };
 export { kotak };
@@ -18,8 +18,8 @@ function lantaiKulit(g, warna, pori) {
   const geo = new T.PlaneGeometry(24, 24, 72, 72); geo.rotateX(-Math.PI / 2); geo.translate(0, 0, 4.5); const p = geo.attributes.position;
   const tinggi = (x, z) => -0.028 * Math.min(9, x * x) - 0.02 * Math.min(0, z) ** 2 * 0.6 - 0.012 * Math.min(1.5, z) ** 2 + 0.05 * Math.sin(x * 1.7 + z * 0.9) * Math.cos(z * 1.3);
   for (let i = 0; i < p.count; i++) p.setY(i, tinggi(p.getX(i), p.getZ(i))); geo.computeVertexNormals();
-  const l = jala(geo, pudarJauh(doff(warna, { roughness: 0.46, bumpMap: bintilKulit(), bumpScale: 1.6, tembus: 0.24 }), 2.2, 5.4), false); g.add(l);
-  const n = 90, lubang = new T.InstancedMesh(new T.CircleGeometry(0.045, 10), pudarJauh(doff(pori, { roughness: 1 }), 1.5, 4), n), cincin = new T.InstancedMesh(new T.TorusGeometry(0.055, 0.016, 5, 14), pudarJauh(vinil(warna), 1.5, 4), n), m = new T.Matrix4(), q = new T.Quaternion();
+  const l = jala(geo, pudarJauh(lantaiRingan(warna, { bumpMap: bintilKulit(), bumpScale: 1.6 }), 2.2, 5.4), false); g.add(l);
+  const n = 90, lubang = new T.InstancedMesh(new T.CircleGeometry(0.045, 10), pudarJauh(lantaiRingan(pori), 1.5, 4), n), cincin = new T.InstancedMesh(new T.TorusGeometry(0.055, 0.016, 5, 14), pudarJauh(lantaiRingan(warna), 1.5, 4), n), m = new T.Matrix4(), q = new T.Quaternion();
   for (let i = 0; i < n; i++) { const a = i * 2.399 + 0.7, d = 0.5 + 0.52 * Math.sqrt(i), x = Math.cos(a) * d, z = Math.sin(a) * d * 0.85, s = 0.65 + acak(i) * 0.7; const N = new T.Vector3(tinggi(x - 0.05, z) - tinggi(x + 0.05, z), 0.1, tinggi(x, z - 0.05) - tinggi(x, z + 0.05)).normalize(); q.setFromUnitVectors(new T.Vector3(0, 0, 1), N); m.compose(new T.Vector3(x, tinggi(x, z) + 0.006, z), q, new T.Vector3(s, s, s)); lubang.setMatrixAt(i, m); cincin.setMatrixAt(i, m); }
   lubang.receiveShadow = cincin.receiveShadow = true; g.add(lubang, cincin);
   const rambut = new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(0, 0, 0), new T.Vector3(0.02, 0.4, 0), new T.Vector3(0.26, 0.72, 0)), 12, 0.012, 6), hitam = vinil("#5a3426"); // Rambut halus memberi skala: ini permukaan kulit, bukan lantai.
@@ -32,7 +32,7 @@ function kulit(warna = {}) {
   return { dekat: g, jauh, tinggi, tepi: "#ffeadd" };
 }
 const datar = () => 0;
-function meja(warna) { const l = jala(new T.PlaneGeometry(40, 24), pudarJauh(doff(warna, { roughness: 0.3 }), 2.6, 3.4), false); l.rotation.x = -Math.PI / 2; l.position.z = 8.5; return l; }
+function meja(warna) { const l = jala(new T.PlaneGeometry(40, 24), pudarJauh(lantaiRingan(warna), 2.6, 3.4), false); l.rotation.x = -Math.PI / 2; l.position.z = 8.5; return l; }
 const daun = (g, x, y, z, n, s = 1) => { const pot = jala(profil(lengkung([[0, 0], [0.42, 0.02], [0.55, 0.7], [0.5, 0.78], [0, 0.78]])), vinil("#ffffff")); pot.position.set(x, y, z); pot.scale.setScalar(s); g.add(pot); for (let i = 0; i < n; i++) { const d = jala(new T.SphereGeometry(0.5, 20, 12), vinil(i % 2 ? "#5fb07a" : "#7cc68d")), a = (i / n) * 6.28; d.scale.set(0.22 * s, 0.75 * s, 0.07 * s); d.position.set(x + Math.cos(a) * 0.34 * s, y + (1.15 + acak(i) * 0.3) * s, z + Math.sin(a) * 0.2 * s); d.rotation.set(Math.sin(a) * 0.4, a, -Math.cos(a) * 0.6); g.add(d); } };
 
 const TEMPAT = {

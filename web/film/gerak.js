@@ -2,8 +2,8 @@
 import { pegas, getar, halus, jepit, campur } from "./bahan.js";
 
 export const EMOSI = {
-  netral: { tutup: 0.14, senyum: 0.5, alis: 0, alisMiring: 0, kiri: [-0.3, -0.36, 0.12], kanan: [0.3, -0.36, 0.12] },
-  senang: { tutup: 0.06, tutupBawah: 0.32, senyum: 1.05, lebar: 1.2, alis: 0.55, kiri: [-0.38, -0.12, 0.25], kanan: [0.38, -0.12, 0.25] },
+  netral: { tutup: 0.05, senyum: 0.5, alis: 0, alisMiring: 0, kiri: [-0.3, -0.36, 0.12], kanan: [0.3, -0.36, 0.12] },
+  senang: { tutup: 0.02, tutupBawah: 0.32, senyum: 1.05, lebar: 1.2, alis: 0.55, kiri: [-0.38, -0.12, 0.25], kanan: [0.38, -0.12, 0.25] },
   licik: { tutup: 0.36, tutupMiring: 0.7, senyum: 1, lebar: 1.4, alis: 0.1, alisMiring: 0.75, kiri: [0.12, -0.02, 0.55], kanan: [-0.12, 0.04, 0.55], tangan: 0.6 },
   marah: { tutup: 0.3, tutupMiring: 0.95, senyum: -0.9, lebar: 1.05, alis: -0.3, alisMiring: 1, kiri: [-0.36, -0.2, 0.2], kanan: [0.36, -0.2, 0.2], tangan: 1 },
   takut: { tutup: 0, tutupMiring: -0.6, senyum: -0.8, lebar: 0.9, alis: 0.7, alisMiring: -0.8, mataBesar: 1.13, kiri: [0.04, 0.12, 0.5], kanan: [-0.04, 0.12, 0.5], tangan: 0.5, gemetar: 1 },
@@ -11,7 +11,7 @@ export const EMOSI = {
   kaget: { tutup: 0, senyum: 0, buka: 0.75, bulat: 0.9, alis: 1.1, alisMiring: -0.15, mataBesar: 1.2, kiri: [-0.42, 0.25, 0.2], kanan: [0.42, 0.25, 0.2], tangan: 0 },
   bangga: { tutup: 0.3, senyum: 1, lebar: 1.1, alis: 0.35, alisMiring: 0.2, kiri: [-0.2, -0.24, 0.26], kanan: [0.2, -0.24, 0.26], tangan: 1, gepeng: -0.06 },
   bingung: { tutup: 0.12, senyum: -0.35, lebar: 0.75, alis: 0.45, alisMiring: -0.35, kiri: [-0.26, -0.36, 0.15], kanan: [0.04, 0.2, 0.5], tangan: 0.6, miring: 0.09 },
-  lelah: { tutup: 0.55, tutupMiring: -0.35, senyum: -0.45, lebar: 0.8, alis: 0, alisMiring: -0.4, kiri: [-0.14, -0.48, 0.1], kanan: [0.14, -0.48, 0.1], gepeng: 0.14 },
+  lelah: { tutup: 0.44, tutupMiring: -0.35, senyum: -0.45, lebar: 0.8, alis: 0, alisMiring: -0.4, kiri: [-0.14, -0.48, 0.1], kanan: [0.14, -0.48, 0.1], gepeng: 0.14 },
 };
 const loncat = (u, tinggi, lama = 0.42) => { const p = u - 0.12; const naik = p > 0 && p < lama ? Math.sin((p / lama) * Math.PI) * tinggi : 0; const gep = u < 0.12 ? (u / 0.12) * 0.42 : p < lama ? campur(0.42, -0.24, halus(0, 0.08, p)) * (1 - halus(lama * 0.4, lama, p)) : getar(p - lama, 7, 20) * 0.5; return { lompat: naik, gepeng: gep }; };
 const redam = (u, masuk, tahan, keluar) => halus(0, masuk, u) * (1 - halus(tahan, tahan + keluar, u));

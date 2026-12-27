@@ -17,7 +17,7 @@ Laporkan hanya yang benar-benar kamu lihat atau dengar: tokoh terpotong, teks te
 
 def tonton(P, n):
     kecil = P / "kecil.mp4"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(P / "video.mp4"), "-vf", "scale=432:-2,fps=12", "-c:v", "libx264", "-crf", "28", "-preset", "fast", "-c:a", "aac", "-b:a", "96k", str(kecil)], check=True)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(P / "video.mp4"), "-vf", "scale=360:-2,fps=10", "-c:v", "libx264", "-crf", "28", "-preset", "fast", "-c:a", "aac", "-b:a", "96k", str(kecil)], check=True)
     teks = "\n".join(f"{u['siapa']}: {u['teks']}" for a in n["adegan"] for u in a["ucapan"])
-    try: return nilai([str(kecil)], MINTA.format(judul=n["judul"], mode=n["mode"], naskah=teks))[1]
+    try: return nilai([str(kecil)], MINTA.format(judul=n["judul"], mode=n["mode"], naskah=teks), model=["gemini-3.7-flash", "gemini-3.5-flash-lite"], batas=75)[1]
     finally: kecil.unlink(missing_ok=True)

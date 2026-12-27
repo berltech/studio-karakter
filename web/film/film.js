@@ -20,14 +20,18 @@ const X = { kiri: -1.05, tengah: 0, kanan: 1.05 };
 const siapkan = (a) => {
   const depan = new T.Scene(), jauh = new T.Scene(), tp = buatTempat(a.tempat); depan.add(tp.dekat); jauh.add(tp.jauh); jauh.background = tp.jauh.background;
   for (const s of [depan, jauh]) { s.environment = ENV; s.environmentIntensity = tp.malam ? 0.42 : 0.62; }
-  const l = new T.DirectionalLight(tp.kunci ?? "#fff1e2", 2.15 * (tp.redup ?? 1)); l.position.set(-4.5, 9, 6.5); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.radius = 7; l.shadow.normalBias = 0.03; Object.assign(l.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4, near: 1, far: 26 }); depan.add(l);
+  const l = new T.DirectionalLight(tp.kunci ?? "#fff1e2", 2.15 * (tp.redup ?? 1)); l.position.set(-4.5, 9, 6.5); l.castShadow = true; l.shadow.mapSize.set(1536, 1536); l.shadow.radius = 6; l.shadow.normalBias = 0.03; Object.assign(l.shadow.camera, { left: -5, right: 5, top: 6, bottom: -4, near: 1, far: 26 }); depan.add(l);
   const l2 = new T.DirectionalLight(l.color, l.intensity); l2.position.copy(l.position); jauh.add(l2); const belakang = new T.DirectionalLight(tp.tepi, tp.malam ? 1.5 : 0.9); belakang.position.set(5, 5, -7); depan.add(belakang);
   const n = a.tokoh.length, tokoh = {};
   a.tokoh.forEach((d, i) => {
-    const k = buatTokoh(d.nama), skala = (d.besar ?? 1) * (k.tinggi > 2.6 ? 0.78 : 1), x = d.posisi === undefined ? [0, -0.75, -1.15][Math.min(n, 3) - 1] + i * [0, 1.5, 1.15][Math.min(n, 3) - 1] : (X[d.posisi] ?? d.posisi) * (n === 2 ? 0.8 : 1), darat = a.tokoh.filter((q) => !["matahari", "awan"].includes(q.nama)).length, z = k.melayang ? -0.9 : (d.depan ?? (darat > 2 && Math.abs(x) < 0.4 ? 0.75 : 0));
+    const k = buatTokoh(d.nama), skala = (d.besar ?? 1) * (k.tinggi > 2.6 ? 0.78 : 1), x = d.posisi === undefined ? [0, -0.75, -1.15][Math.min(n, 3) - 1] + i * [0, 1.5, 1.15][Math.min(n, 3) - 1] : (X[d.posisi] ?? d.posisi), darat = a.tokoh.filter((q) => !["matahari", "awan"].includes(q.nama)).length, z = k.melayang ? -0.9 : (d.depan ?? (darat > 2 && Math.abs(x) < 0.4 ? 0.75 : 0));
     const b = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: bayang, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -400 })); b.rotation.x = -Math.PI / 2; b.renderOrder = 1; depan.add(k.akar, b);
     const gerak = (a.aksi ?? []).filter((e) => e.tokoh === d.nama).sort((p, q) => p.t - q.t); tokoh[d.nama] = { ...d, k, x, z, skala, b, gerak, i, dasar: k.melayang ? 2.15 : null, posisiKini: { x, y: 0, z, besar: skala, tinggi: k.tinggi } };
   });
+  // Tokoh di lantai yang terlalu rapat digeser menjauh sama rata, supaya muka dan badannya tidak saling menutupi.
+  const lantai = Object.values(tokoh).filter((d) => !d.k.melayang).sort((p, q) => p.x - q.x);
+  for (let putaran = 0; putaran < 6; putaran++) for (let i = 1; i < lantai.length; i++) { const p = lantai[i - 1], q = lantai[i], perlu = (p.k.setengah * p.skala + q.k.setengah * q.skala) * (Math.abs(p.z - q.z) > 0.5 ? 0.62 : 1) + 0.1, kurang = perlu - (q.x - p.x); if (kurang > 0.01) { p.x -= kurang / 2; q.x += kurang / 2; } }
+  for (const d of lantai) d.posisiKini.x = d.x;
   const benda = (a.aksi ?? []).filter((e) => e.benda).map((e) => { const g = new T.Group(); depan.add(g); return { ...e, g, jalan: BENDA[e.benda](g, e.teks) }; });
   return { a, depan, jauh, tp, tokoh, benda };
 };
@@ -120,3 +124,4 @@ function gambar(tt) {
   if (a.kotak && !(p.benda.some((b) => b.benda === "papan" && b.g.visible))) kotakTeks(a.kotak, t, a.lama); if (ucapan) takarir(ucapan, t);
 }
 window.DURASI = DURASI; window.bingkai = (t) => { gambar(t); return keluar.toDataURL("image/jpeg", 0.94); }; window.siap = true;
+window.alat = { r, get kini() { return kini; }, kam, semua: (f) => { for (const s of [kini.depan, kini.jauh]) s.traverse((o) => { if (o.material) f(o.material, o); }); } }; // Untuk uji/ukur.py

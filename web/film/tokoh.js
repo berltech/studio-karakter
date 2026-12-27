@@ -185,8 +185,8 @@ export function buatTokoh(nama) {
   const lengan = (berlengan ? [-1, 1] : []).map((s) => {
     const batang = jala(new T.BufferGeometry(), kulitBahan), tangan = new T.Group(); tubuh.add(batang, tangan); batang.userData.bebas = tangan.userData.bebas = true;
     const telapak = jala(sikat, kulitBahan); telapak.scale.set(0.125, 0.135, 0.085); tangan.add(telapak);
-    const jari = [-0.075, 0, 0.075].map((x) => { const p = new T.Group(); p.position.set(x, 0.08, 0); const j = jala(new T.CapsuleGeometry(0.041, 0.1, 4, 10), kulitBahan); j.position.y = 0.07; p.add(j); p.rotation.z = -x * 3.2; tangan.add(p); return p; });
-    const jempol = jala(new T.CapsuleGeometry(0.043, 0.08, 4, 10), kulitBahan); jempol.position.set(-s * 0.125, 0.02, 0.03); jempol.rotation.z = s * 0.95; tangan.add(jempol);
+    const jari = [-0.075, 0, 0.075].map((x) => { const p = new T.Group(); p.position.set(x, 0.08, 0); const j = jala(new T.CapsuleGeometry(0.041, 0.1, 4, 10), kulitBahan, false); j.position.y = 0.07; p.add(j); p.rotation.z = -x * 3.2; tangan.add(p); return p; });
+    const jempol = jala(new T.CapsuleGeometry(0.043, 0.08, 4, 10), kulitBahan, false); jempol.position.set(-s * 0.125, 0.02, 0.03); jempol.rotation.z = s * 0.95; tangan.add(jempol);
     return { batang, tangan, jari, s };
   });
   const kaki = (berkaki ? [-1, 1] : []).map((s) => { const batang = jala(new T.CapsuleGeometry(0.08, 0.24, 6, 16), kulitBahan), p = jala(sikat, sepatu); p.scale.set(0.16, 0.11, 0.23); akar.add(batang, p); return { batang, p, s }; });
@@ -218,7 +218,7 @@ export function buatTokoh(nama) {
     for (const e of mata) {
       e.m.scale.set(mataBesar, mataBesar, 1); const lx = jepit(lihat[0], -1, 1), ly = jepit(lihat[1], -1, 1);
       e.poros.rotation.set(-ly * 0.5, lx * 0.55, 0); for (const k of e.kilau) k.position.set(k.userData.p[0] + lx * 0.045, k.userData.p[1] + ly * 0.05, 0.128 - Math.abs(lx) * 0.012);
-      const t = jepit(tutup, 0, 1), a = campur(-0.62, 1.42, t); e.atas.rotation.set(a, 0, 0, "ZXY"); e.atas.rotation.z = -e.s * tutupMiring * 0.55; e.bawah.rotation.set(Math.PI - campur(-0.62, 0.55, jepit(Math.max(tutupBawah, t > 0.92 ? 1 : 0), 0, 1)), 0, 0); e.atas.visible = t > 0.02; e.bawah.visible = tutupBawah > 0.02 || t > 0.92;
+      const t = jepit(tutup, 0, 1), a = campur(-0.62, 1.42, t); e.atas.rotation.set(a, 0, 0, "ZXY"); e.atas.rotation.z = e.s * tutupMiring * 0.5; e.kilau[0].visible = t < 0.27; e.kilau[1].visible = t < 0.62; e.bawah.rotation.set(Math.PI - campur(-0.62, 0.55, jepit(Math.max(tutupBawah, t > 0.92 ? 1 : 0), 0, 1)), 0, 0); e.atas.visible = t > 0.02; e.bawah.visible = tutupBawah > 0.02 || t > 0.92;
       const ax = e.s * 0.23, ay = 0.4 + alis * 0.1 - Math.max(0, tutupMiring) * 0.05; e.alis.position.set(ax, ay * (0.75 + 0.25 * mataBesar), muka(ax, ay) + 0.05); e.alis.rotation.set(0, 0, Math.PI / 2 + e.s * alisMiring * 0.62);
     }
     gambarMulut(km, { buka, lebar, senyum, bulat, gigi: b.gigi ? 1 : gigi }); tm.needsUpdate = true;
