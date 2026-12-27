@@ -98,7 +98,7 @@ function kotakTeks(teks, t, lama) {
 }
 const WARNA = { narator: "#ffd84f", flek: "#ffb27a", jerawat: "#ff9c97", minyak: "#ffe066", kuman: "#b9f08a", debu: "#e6d9d2", air: "#9adcff", kulit: "#ffcdb0", vitaminc: "#ffb562", niacinamide: "#c3caff", matahari: "#ffe066" };
 function takarir(u, t) {
-  const kel = (u.kelompok ??= (() => { const o = []; for (const w of u.kata) { const g = o.at(-1); if (g && g.length < 4 && g.map((x) => x[2]).join(" ").length + w[2].length < 20 && w[0] - g.at(-1)[1] < 0.3 && !/[.!?]$/.test(g.at(-1)[2])) g.push(w); else o.push([w]); } return o; })());
+  const kel = (u.kelompok ??= (() => { const o = []; for (const w of u.kata) { const g = o.at(-1); if (g && g.at(-1)[2] === "B") g.push(w); else if (g && g.length < 4 && g.map((x) => x[2]).join(" ").length + w[2].length < 20 && w[0] - g.at(-1)[1] < 0.3 && !/[.!?]$/.test(g.at(-1)[2])) g.push(w); else o.push([w]); } return o; })());
   const i = kel.findIndex((g, n) => t >= g[0][0] - 0.05 && t < Math.min((kel[n + 1]?.[0][0] ?? 1e9) - 0.05, g.at(-1)[1] + 0.35)); if (i < 0) return;
   k2.save(); k2.font = "800 84px Outfit"; k2.textBaseline = "middle"; k2.lineJoin = "round"; k2.strokeStyle = "#1d1015"; const g = kel[i], sp = k2.measureText(" ").width * 1.3, lebar = g.reduce((n, w) => n + k2.measureText(w[2]).width, sp * (g.length - 1)), s = Math.min(1, 850 / lebar) * (0.9 + 0.1 * pegas(t - g[0][0] + 0.05, 14, 16)); k2.translate(LW / 2 - 20, 1400); k2.scale(s, s);
   for (const lapis of [0, 1]) { let x = -lebar / 2; for (const w of g) { const l = k2.measureText(w[2]).width, aktif = t >= w[0] - 0.03 && t < w[1] + 0.05; k2.save(); k2.translate(x + l / 2, 0); if (aktif) k2.scale(1.07, 1.07); if (lapis) { k2.fillStyle = aktif ? WARNA[u.siapa] ?? "#ffd84f" : "#fff"; k2.fillText(w[2], -l / 2, 0); } else { k2.lineWidth = 24; k2.strokeText(w[2], -l / 2, 0); } k2.restore(); x += l + sp; } }
@@ -113,7 +113,9 @@ function gambar(tt) {
   // Saat kamera ke satu tokoh, yang lain disembunyikan supaya tidak ada badan yang terpotong di pinggir layar.
   const [jenis, sasaran] = (a.ucapan[bidikanKe(a, t)].bidikan ?? "semua").split(":"), sendiri = jenis !== "semua" && p.tokoh[sasaran]; if (sendiri) for (const d of Object.values(p.tokoh)) if (d.nama !== sasaran) d.k.akar.visible = d.b.visible = false;
   const tahan = p.benda.find((b) => b.benda === "perisai" && t > b.t + 0.15), pg = { pada: (n) => p.tokoh[n]?.posisiKini ?? { x: 0, y: 0, z: 0, besar: 1, tinggi: 1.6 }, pusat: 1.0, tahan: () => (tahan ? pg.pada(tahan.tokoh) : null) };
-  for (const b of p.benda) { const u = t - b.t; b.g.visible = u >= 0 && u < (b.lama ?? 99) && !(sendiri && (b.benda === "papan" || (b.benda === "sinar" ? sasaran !== "matahari" : b.tokoh && b.tokoh !== sasaran))); if (b.g.visible) b.jalan(u, Object.assign(pg, { tokoh: b.tokoh, badan: p.tokoh[b.tokoh]?.k, lama: b.lama ?? a.lama - b.t, x: b.x })); }
+  // Papan bergeser ke sisi yang tidak ditempati matahari atau awan.
+  const diLangit = Object.values(p.tokoh).find((d) => d.k.melayang), langitX = diLangit ? (diLangit.x >= 0 ? -0.62 : 0.62) : 0;
+  for (const b of p.benda) { const u = t - b.t; b.g.visible = u >= 0 && u < (b.lama ?? 99) && !(sendiri && (b.benda === "papan" || (b.benda === "sinar" ? sasaran !== "matahari" : b.tokoh && b.tokoh !== sasaran))); if (b.g.visible) b.jalan(u, Object.assign(pg, { tokoh: b.tokoh, badan: p.tokoh[b.tokoh]?.k, papan: p.benda.some((q) => q.benda === "papan" && t >= q.t), lama: b.lama ?? a.lama - b.t, x: langitX })); }
   // Latar digambar kecil lalu diburamkan. Jauh lebih murah daripada lensa sungguhan.
   // Kamera hanya merayap, jadi latar yang buram cukup diperbarui enam kali per detik atau saat bidikan berganti.
   const kunci = `${a.no}-${bidikanKe(a, t)}-${Math.floor(tt * 6 + 1e-6)}`;

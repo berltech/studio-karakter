@@ -106,6 +106,10 @@ def susun(n, s, P):
             u = ucapan[e.get("ucapan", 0)]; cari = polos(e.get("kata") or ""); k = next((q for q in u["kata"] if cari and (polos(q[2]) == cari or polos(q[2]).startswith(cari))), None)
             mulai = k[0] - 0.06 if k else (0.02 if e.get("ucapan", 0) == 0 else u["mulai"] - 0.06)
             aksi.append({**{q: e[q] for q in ("tokoh", "gerak", "emosi", "benda", "teks") if e.get(q)}, "t": round(max(0.02, mulai), 3)})
+        # Papan ada di atas tokoh, jadi selama papan tampil kamera harus cukup lebar untuk memuatnya.
+        if papan := [e["t"] for e in aksi if e.get("benda") == "papan"]:
+            for u in ucapan:
+                if u["akhir"] > min(papan): u["bidikan"] = "semua"
         # Sinar tetap menyala kalau perisai datang belakangan; aksi masuk selalu lebih dulu dari aksi lain tokoh yang sama.
         for m in [e for e in aksi if e.get("gerak") in K.MASUK]:
             for e in aksi:
