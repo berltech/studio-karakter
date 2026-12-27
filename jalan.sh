@@ -1,4 +1,5 @@
 #!/bin/bash
-# Argumen: nama hasil, lalu pilihan render.py
-cd "$(dirname "$0")" || exit 1; mkdir -p hasil/bingkai; rm -f hasil/bingkai/*.jpg; n=$1; shift
-sudo docker run --rm --ipc=host --cpus 7 -v "$PWD:/k:ro" -v "$PWD/hasil/bingkai:/tmp/bingkai" mcr.microsoft.com/playwright/python:v1.55.0-noble sh -c "pip install -q playwright==1.55.0 2>/dev/null; timeout 3400 python /k/render.py $n $*"
+# Argumen: halaman, lalu pilihan render.py. HASIL dan DATA boleh diatur dari luar.
+cd "$(dirname "$0")" || exit 1; B=${HASIL:-hasil/bingkai}; mkdir -p "$B"; rm -f "${B:?}"/*.jpg
+D=(); [ -n "$DATA" ] && D=(-v "$(realpath "$DATA"):/k/data.json:ro")
+sudo docker run --rm --init --ipc=host --cpus "${CPU:-7}" -v "$PWD:/k:ro" -v "$(realpath "$B"):/tmp/bingkai" "${D[@]}" studio-render timeout 7000 python /k/render.py "$@"
