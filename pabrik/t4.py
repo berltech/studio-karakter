@@ -37,7 +37,7 @@ print((r.stdout + r.stderr)[-600:] if r.returncode else "BERES")
 RENDER = r'''
 import os, shutil, subprocess, time
 d, b = "/content/NAMA", "/content/NAMA-bingkai"; t = time.time(); shutil.rmtree(b, ignore_errors=True); os.makedirs(b)
-r = subprocess.run(f"tar xf {d}-film.tar -C {d} && cp {d}/data.json /content/k/data.json", shell=True, capture_output=True, text=True); assert not r.returncode, r.stderr
+r = subprocess.run(f"mkdir -p {d} && tar xf {d}-film.tar -C {d} && cp {d}/data.json /content/k/data.json", shell=True, capture_output=True, text=True); assert not r.returncode, r.stderr
 p = subprocess.Popen(["python3", "/content/k/render.py", "film/film.html"], env={**os.environ, "PEKERJA": "3", "GPU": "1", "BINGKAI": b, "LD_LIBRARY_PATH": "/usr/lib64-nvidia"}, stdout=open(d + "/log", "w"), stderr=subprocess.STDOUT)
 while p.poll() is None: time.sleep(4); print("bingkai", len(os.listdir(b)), flush=True)
 n = len(os.listdir(b)); catatan = open(d + "/log").read(); assert not p.returncode and "GALAT" not in catatan and abs(n - PERLU) <= 1, f"{n} dari PERLU bingkai " + catatan[-500:]
