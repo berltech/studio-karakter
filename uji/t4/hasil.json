@@ -1,0 +1,167 @@
+{
+ "A": {
+  "tahap": [
+   [
+    "Cocokkan teks dengan suara",
+    62.6
+   ],
+   [
+    "Musik dan efek suara",
+    7.4
+   ],
+   [
+    "Render gambar",
+    934.5
+   ],
+   [
+    "Gabung video dan suara",
+    46.8
+   ]
+  ],
+  "total": 1053,
+  "lama": 43.259
+ },
+ "B": {
+  "tahap": [
+   [
+    "Menyalakan mesin",
+    7.5
+   ],
+   [
+    "Menyiapkan program",
+    96.9
+   ],
+   [
+    "Cocokkan teks dengan suara",
+    14.4
+   ],
+   [
+    "Musik dan efek suara",
+    4.9
+   ],
+   [
+    "Kirim bahan",
+    5.7
+   ],
+   [
+    "Render gambar",
+    76.1
+   ],
+   [
+    "Gabung video dan suara",
+    18.0
+   ],
+   [
+    "Unduh video",
+    8.2
+   ]
+  ],
+  "total": 245,
+  "lama": 43.259,
+  "saldo_awal": [
+   "Current balance: 318.84 compute units",
+   "Usage rate: 0.00/hr"
+  ],
+  "tarif": [
+   "Current balance: 318.84 compute units",
+   "Usage rate: 1.32/hr"
+  ]
+ },
+ "B2": {
+  "tahap": [
+   [
+    "Cocokkan teks dengan suara",
+    13.8
+   ],
+   [
+    "Musik dan efek suara",
+    5.3
+   ],
+   [
+    "Kirim bahan",
+    5.6
+   ],
+   [
+    "Render gambar",
+    64.1
+   ],
+   [
+    "Gabung video dan suara",
+    18.0
+   ],
+   [
+    "Unduh video",
+    8.2
+   ]
+  ],
+  "total_dua": 365,
+  "tambahan": 120,
+  "lama": 42.195
+ },
+ "B hidup": {
+  "detik": 369,
+  "saldo": [
+   "Current balance: 318.77 compute units",
+   "Usage rate: 0.00/hr"
+  ]
+ },
+ "C": {
+  "hasil": {
+   "uji-c1": {
+    "gagal": "Ditolak: [colab] Allocation refused (precondition failed). This can mean too many active sessions, or a temporary usage or capacity limit for the requested runtime. Run `colab stop` to free up a session, wait and retry, or try a different accelerator.",
+    "tahap": [],
+    "selesai": 10
+   },
+   "uji-c2": {
+    "tahap": [
+     [
+      "Menyalakan mesin",
+      8.3
+     ],
+     [
+      "Menyiapkan program",
+      111.3
+     ],
+     [
+      "Cocokkan teks dengan suara",
+      11.6
+     ],
+     [
+      "Musik dan efek suara",
+      4.3
+     ],
+     [
+      "Kirim bahan",
+      4.9
+     ],
+     [
+      "Render gambar",
+      72.1
+     ],
+     [
+      "Gabung video dan suara",
+      18.0
+     ],
+     [
+      "Unduh video",
+      7.0
+     ]
+    ],
+    "selesai": 250
+   }
+  },
+  "total": 250,
+  "saldo_awal": [
+   "Current balance: 318.77 compute units",
+   "Usage rate: 0.00/hr"
+  ],
+  "tarif": [
+   "Current balance: 318.77 compute units",
+   "Usage rate: 1.32/hr"
+  ],
+  "saldo_akhir": [
+   "Current balance: 318.73 compute units",
+   "Usage rate: 0.00/hr"
+  ]
+ }
+}

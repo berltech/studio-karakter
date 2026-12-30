@@ -5,8 +5,8 @@ import { kotak } from "./tempat.js";
 const bening = (warna, o) => new T.MeshPhysicalMaterial({ color: warna, roughness: 0.05, clearcoat: 1, transparent: true, opacity: o, depthWrite: false });
 const teksur = (teks, warna = "#2a1620") => kanvas(512, 300, (k) => { k.textAlign = "center"; k.textBaseline = "middle"; k.fillStyle = warna; let u = 190; do { k.font = `800 ${u}px Outfit`; u -= 8; } while (k.measureText(teks).width > 460 && u > 40); k.fillText(teks, 256, 160); });
 
-// Tanda silang dan centang menempel di papan kalau ada, atau di samping atas tokohnya, supaya mukanya tidak tertutup.
-const tempatTanda = (g, p) => { if (p.papan) { g.position.set((p.x ?? 0) + 0.85, 2.15, -0.55); return 0.62; } if (!p.tokoh) { g.position.set(0, p.pusat + 0.2, 2); return 1; } const a = p.pada(p.tokoh), kanan = a.x > 0.2 ? -1 : 1; g.position.set(a.x + kanan * 0.85 * a.besar, a.y + a.tinggi * a.besar * 0.98, a.z + 0.7); return 0.5; };
+// Tanda silang dan centang menempel di pojok atas papan kalau ada, supaya tulisannya tetap terbaca, atau di samping atas tokohnya, supaya mukanya tidak tertutup.
+const tempatTanda = (g, p) => { if (p.papan) { const x = p.x ?? 0; g.position.set(x + (x > 0 ? -1.08 : 1.08), 3.2, -0.55); return 0.36; } if (!p.tokoh) { g.position.set(0, p.pusat + 0.2, 2); return 1; } const a = p.pada(p.tokoh), kanan = a.x > 0.2 ? -1 : 1; g.position.set(a.x + kanan * 0.85 * a.besar, a.y + a.tinggi * a.besar * 0.98, a.z + 0.7); return 0.5; };
 const digenggam = (g, y, z = 0) => (u, p) => { const t = p.badan.tanganKanan; if (!t) return; if (g.parent !== t) t.add(g); g.rotation.set(0, 0, -t.rotation.z); g.position.set(Math.sin(t.rotation.z) * y, Math.cos(t.rotation.z) * y, z); g.scale.setScalar(Math.max(0.001, pegas(u, 8, 14))); };
 // Setiap pembuat menerima panggung { pada(nama): posisi dan ukuran tokoh, tinggi(x, z) }.
 export const BENDA = {

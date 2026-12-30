@@ -1,9 +1,12 @@
 """Memanggil agent Hermes satu per satu, mencatat lama kerjanya, dan membaca jawaban JSON-nya."""
-import json, re, subprocess, time
+import collections, json, re, subprocess, threading, time
+
+# Tiap agent mengerjakan satu tugas dalam satu waktu. Beberapa naskah bisa berjalan bersamaan asal agentnya berbeda.
+SATU = collections.defaultdict(threading.Lock)
 
 
 def panggil(agent, teks, batas=420):
-    r = subprocess.run(["sudo", "docker", "exec", f"agent-{agent}", "timeout", str(batas), "hermes", "-z", teks], capture_output=True, text=True, timeout=batas + 30)
+    with SATU[agent]: r = subprocess.run(["sudo", "docker", "exec", f"agent-{agent}", "timeout", str(batas), "hermes", "-z", teks], capture_output=True, text=True, timeout=batas + 30)
     if r.returncode or not r.stdout.strip(): raise RuntimeError(f"Agent {agent} tidak menjawab. {(r.stderr or r.stdout)[-300:]}")
     return r.stdout
 

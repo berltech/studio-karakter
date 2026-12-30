@@ -1,7 +1,7 @@
 // Memutar satu film dari data.json: adegan, ucapan, gerak, kamera, dan teks. Waktu semuanya sudah dihitung di Python.
 import * as T from "three";
 import { lingkungan, seragam, halus, pegas, jepit, campur, acak, kanvas } from "./bahan.js";
-import { buatTokoh, tanpaMerek } from "./tokoh.js";
+import { buatTokoh, pakaiProduk, tanpaMerek } from "./tokoh.js";
 import { buatTempat } from "./tempat.js";
 import { EMOSI, GERAK, mulutPada } from "./gerak.js";
 import { BENDA, DIPEGANG } from "./benda.js";
@@ -9,7 +9,9 @@ import { BENDA, DIPEGANG } from "./benda.js";
 const LW = 1080, LH = 1920, RP = 0.75, // Tokoh dirender 810x1440 lalu diperbesar. Teks tetap digambar penuh, jadi tetap tajam.
    data = await fetch("../../data.json").then((r) => r.json());
 await Promise.all([600, 700, 800].map((b) => document.fonts.load(`${b} 40px Outfit`)));
-if (data.mode === "edukasi") tanpaMerek();
+// Hanya tokoh "produk" yang bermerek. Sabun, toner, krim, dan sunscreen lain tampil polos supaya tidak dikira produknya.
+if (data.produk) await pakaiProduk(data.produk);
+if (data.produk || data.mode === "edukasi") tanpaMerek();
 const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(RP); r.setSize(LW, LH); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.toneMapping = T.NeutralToneMapping; r.toneMappingExposure = 1.04;
 const kanvasBaru = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
 const [keluar, k2] = kanvasBaru(LW, LH), [kabur, kk] = kanvasBaru(270, 480), [pijar, kp] = kanvasBaru(270, 480); document.body.append(keluar); k2.imageSmoothingQuality = "high";
@@ -24,7 +26,7 @@ const siapkan = (a) => {
   const l2 = new T.DirectionalLight(l.color, l.intensity); l2.position.copy(l.position); jauh.add(l2); const belakang = new T.DirectionalLight(tp.tepi, tp.malam ? 1.5 : 0.9); belakang.position.set(5, 5, -7); depan.add(belakang);
   const n = a.tokoh.length, tokoh = {};
   a.tokoh.forEach((d, i) => {
-    const k = buatTokoh(d.nama), skala = (d.besar ?? 1) * (k.tinggi > 2.6 ? 0.78 : 1), x = d.posisi === undefined ? [0, -0.75, -1.15][Math.min(n, 3) - 1] + i * [0, 1.5, 1.15][Math.min(n, 3) - 1] : (X[d.posisi] ?? d.posisi), darat = a.tokoh.filter((q) => !["matahari", "awan"].includes(q.nama)).length, z = k.melayang ? -0.9 : (d.depan ?? (darat > 2 && Math.abs(x) < 0.4 ? 0.75 : 0));
+    const k = buatTokoh(d.nama), minggir = k.melayang && (a.aksi ?? []).some((e) => e.benda === "papan"), skala = (d.besar ?? 1) * (k.tinggi > 2.6 && d.nama !== "produk" ? 0.78 : 1) * (minggir ? 0.72 : 1), x = minggir ? (d.posisi >= 0 ? 1.3 : -1.3) : d.posisi === undefined ? [0, -0.75, -1.15][Math.min(n, 3) - 1] + i * [0, 1.5, 1.15][Math.min(n, 3) - 1] : (X[d.posisi] ?? d.posisi), darat = a.tokoh.filter((q) => !["matahari", "awan"].includes(q.nama)).length, z = k.melayang ? -0.9 : (d.depan ?? (darat > 2 && Math.abs(x) < 0.4 ? 0.75 : 0));
     const b = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: bayang, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -400 })); b.rotation.x = -Math.PI / 2; b.renderOrder = 1; depan.add(k.akar, b);
     const gerak = (a.aksi ?? []).filter((e) => e.tokoh === d.nama).sort((p, q) => p.t - q.t); tokoh[d.nama] = { ...d, k, x, z, skala, b, gerak, i, dasar: k.melayang ? 2.15 : null, posisiKini: { x, y: 0, z, besar: skala, tinggi: k.tinggi } };
   });
@@ -73,10 +75,10 @@ function mainkan(p, t, ucapan, tAdegan) {
 const kam = new T.PerspectiveCamera(27, LW / LH, 0.1, 80), TANG = Math.tan((27 / 2) * Math.PI / 180);
 // Jarak kamera dihitung dari lebar dan tinggi tokoh yang harus terlihat, bukan dikira-kira.
 function bingkaiUntuk(p, b, n) {
-  const semua = Object.values(p.tokoh), [jenis, nama] = (b ?? "semua").split(":"), fokus = jenis !== "semua" && p.tokoh[nama] ? [p.tokoh[nama]] : semua, dekat = jenis === "dekat" && fokus.length === 1;
+  const semua = Object.values(p.tokoh), [jenis, nama] = (b ?? "semua").split(":"), fokus = jenis !== "semua" && p.tokoh[nama] ? [p.tokoh[nama]] : semua, dekat = jenis === "dekat" && fokus.length === 1 && nama !== "produk";
   let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
   for (const d of fokus) { const s = d.skala * (d.gerak.some((g) => g.gerak === "membesar") ? 1.3 : 1), h = d.k.setengah * s + (dekat ? 0.12 : 0.42), y = d.dasar ?? 0; if (d.k.melayang && fokus.length > 1) { y1 = Math.max(y1, y + d.k.tinggi * s * 0.92); continue; } x0 = Math.min(x0, d.x - h); x1 = Math.max(x1, d.x + h); y0 = Math.min(y0, dekat ? y + d.k.wajahY * s - 0.62 * s : y); y1 = Math.max(y1, dekat ? y + d.k.wajahY * s + 0.72 * s : y + d.k.tinggi * s); }
-  if (jenis === "semua" && p.benda.some((e) => e.benda === "papan")) y1 = Math.max(y1, 3.3);
+  if (jenis === "semua" && p.benda.some((e) => e.benda === "papan")) y1 = Math.max(y1, 3.5);
   const lebar = (x1 - x0) / 2, tinggi = (y1 - y0) / 2, jarak = Math.max(lebar / (TANG * 0.5625 * 0.97), (dekat ? tinggi / 0.52 : (y1 - y0) / 0.9) / TANG, dekat ? 4.4 : 6.6), z = fokus.reduce((a, d) => a + d.z, 0) / fokus.length;
   const sudut = [[0, 0.1], [-0.16, 0.05], [0.15, 0.16], [0.06, -0.01], [-0.08, 0.2]][n % 5]; return { x: (x0 + x1) / 2, y: dekat ? y1 - TANG * jarak * 0.56 : y0 + TANG * jarak * 0.31, z, jarak, sasaran: b ?? "semua", putar: sudut[0], naik: sudut[1] + 0.03 };
 }
@@ -96,7 +98,7 @@ function kotakTeks(teks, t, lama) {
   k2.save(); k2.font = "700 70px Outfit"; k2.textAlign = "center"; k2.textBaseline = "middle"; const b = pecah(teks, 740), w = Math.max(...b.map((x) => k2.measureText(x).width)) + 88, h = b.length * 86 + 46;
   k2.translate(LW / 2, 300); k2.scale(m, m); k2.shadowColor = "rgba(70,20,20,.22)"; k2.shadowBlur = 34; k2.shadowOffsetY = 12; k2.fillStyle = "#fff"; k2.beginPath(); k2.roundRect(-w / 2, -h / 2, w, h, 28); k2.fill(); k2.shadowColor = "transparent"; k2.fillStyle = "#1b1014"; b.forEach((x, i) => k2.fillText(x, 0, (i - (b.length - 1) / 2) * 86 + 4)); k2.restore();
 }
-const WARNA = { narator: "#ffd84f", flek: "#ffb27a", jerawat: "#ff9c97", minyak: "#ffe066", kuman: "#b9f08a", debu: "#e6d9d2", air: "#9adcff", kulit: "#ffcdb0", vitaminc: "#ffb562", niacinamide: "#c3caff", matahari: "#ffe066" };
+const WARNA = { narator: "#ffd84f", produk: "#ffd9e6", flek: "#ffb27a", jerawat: "#ff9c97", minyak: "#ffe066", kuman: "#b9f08a", debu: "#e6d9d2", air: "#9adcff", kulit: "#ffcdb0", vitaminc: "#ffb562", niacinamide: "#c3caff", matahari: "#ffe066" };
 function takarir(u, t) {
   const kel = (u.kelompok ??= (() => { const o = []; for (const w of u.kata) { const g = o.at(-1); if (g && g.at(-1)[2] === "B") g.push(w); else if (g && g.length < 4 && g.map((x) => x[2]).join(" ").length + w[2].length < 20 && w[0] - g.at(-1)[1] < 0.3 && !/[.!?]$/.test(g.at(-1)[2])) g.push(w); else o.push([w]); } return o; })());
   const i = kel.findIndex((g, n) => t >= g[0][0] - 0.05 && t < Math.min((kel[n + 1]?.[0][0] ?? 1e9) - 0.05, g.at(-1)[1] + 0.35)); if (i < 0) return;
@@ -115,7 +117,7 @@ function gambar(tt) {
   const tahan = p.benda.find((b) => b.benda === "perisai" && t > b.t + 0.15), pg = { pada: (n) => p.tokoh[n]?.posisiKini ?? { x: 0, y: 0, z: 0, besar: 1, tinggi: 1.6 }, pusat: 1.0, tahan: () => (tahan ? pg.pada(tahan.tokoh) : null) };
   // Papan bergeser ke sisi yang tidak ditempati matahari atau awan.
   const diLangit = Object.values(p.tokoh).find((d) => d.k.melayang), langitX = diLangit ? (diLangit.x >= 0 ? -0.62 : 0.62) : 0;
-  for (const b of p.benda) { const u = t - b.t; b.g.visible = u >= 0 && u < (b.lama ?? 99) && !(sendiri && (b.benda === "papan" || (b.benda === "sinar" ? sasaran !== "matahari" : b.tokoh && b.tokoh !== sasaran))); if (b.g.visible) b.jalan(u, Object.assign(pg, { tokoh: b.tokoh, badan: p.tokoh[b.tokoh]?.k, papan: p.benda.some((q) => q.benda === "papan" && t >= q.t), lama: b.lama ?? a.lama - b.t, x: langitX })); }
+  for (const b of p.benda) { const u = t - b.t; b.g.visible = u >= 0 && u < (b.lama ?? 99) && !(b.benda === "silang" && p.benda.some((q) => q.benda === "centang" && q.t > b.t && t >= q.t)) && !(sendiri && (b.benda === "papan" || (b.benda === "sinar" ? sasaran !== "matahari" : b.tokoh && b.tokoh !== sasaran))); if (b.g.visible) b.jalan(u, Object.assign(pg, { tokoh: b.tokoh, badan: p.tokoh[b.tokoh]?.k, papan: p.benda.some((q) => q.benda === "papan" && t >= q.t), lama: b.lama ?? a.lama - b.t, x: langitX })); }
   // Latar digambar kecil lalu diburamkan. Jauh lebih murah daripada lensa sungguhan.
   // Kamera hanya merayap, jadi latar yang buram cukup diperbarui enam kali per detik atau saat bidikan berganti.
   const kunci = `${a.no}-${bidikanKe(a, t)}-${Math.floor(tt * 6 + 1e-6)}`;

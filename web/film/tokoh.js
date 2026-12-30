@@ -6,6 +6,20 @@ const NAMA_LABEL = ["wash", "toner", "logo", "logo-emas", "hns", "krim"], LABEL 
 await Promise.all(NAMA_LABEL.map(async (n) => { const t = await new T.TextureLoader().loadAsync(`../label/${n}.png`); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; LABEL[n] = t; }));
 let berlabel = true;
 export const tanpaMerek = () => { berlabel = false; };
+// Produk yang dijual di video ini. Bentuk 3D-nya dibuat dari garis luar foto asli, jadi kemasannya selalu benar.
+let PRODUK = null;
+export async function pakaiProduk(p) {
+  PRODUK = { ...p }; if (p.model) return;
+  const im = new Image(); im.src = p.foto; await im.decode();
+  const W = im.width, H = im.height, c = document.createElement("canvas"); c.width = W; c.height = H; const k = c.getContext("2d", { willReadFrequently: true }); k.drawImage(im, 0, 0);
+  const d = k.getImageData(0, 0, W, H).data, baris = [], isi = (x, y) => d[(y * W + x) * 4 + 3] > 140, N = 110;
+  for (let i = 0; i <= N; i++) { const y = Math.min(H - 1, Math.round((i / N) * (H - 1))); let a = 0, b = W - 1; while (a < W && !isi(a, y)) a++; while (b > a && !isi(b, y)) b--; baris.push(a < b ? [a + 1.2, b - 1.2] : null); }
+  const pertama = baris.findIndex(Boolean), terakhir = baris.findLastIndex(Boolean); for (let i = 0; i <= N; i++) baris[i] ??= baris[Math.max(pertama, Math.min(terakhir, i < pertama ? pertama : i - 1))];
+  const peta = new T.Texture(im); peta.colorSpace = T.SRGBColorSpace; peta.anisotropy = 8; peta.needsUpdate = true;
+  // Warna kelopak mata diambil dari bagian kemasan tempat wajahnya berada.
+  let R = 0, G = 0, B = 0, n = 0; for (let y = Math.floor(H * 0.66); y < H * 0.86; y += 3) for (let x = Math.floor(W * 0.3); x < W * 0.7; x += 3) { const q = (y * W + x) * 4; if (d[q + 3] > 200) { R += d[q]; G += d[q + 1]; B += d[q + 2]; n++; } }
+  Object.assign(PRODUK, { W, H, baris, N, peta, warna: n ? `rgb(${Math.round(R / n)},${Math.round(G / n)},${Math.round(B / n)})` : "#f7e9ef" });
+}
 
 function tempel(g, nama, lebar, y, muka, sifat = {}) {
   if (!berlabel) return;
@@ -39,6 +53,18 @@ function putaran(g, titik, m, pipih = 1) {
 function bintik(g, daftar, warna, muka) { for (const [x, y, u] of daftar) { const t = jala(new T.SphereGeometry(u, 18, 12), vinil(warna), false); t.position.set(x, y, muka(x, y) - u * 0.25); t.scale.z = 0.45; g.add(t); } }
 
 const BADAN = {
+  produk(g) {
+    if (PRODUK?.model) { const lama = berlabel; berlabel = true; try { return { ...BADAN[PRODUK.model](g), polos: true }; } finally { berlabel = lama; } }
+    const { W, H, baris, N, peta, warna } = PRODUK, rangkaian = W / H > 1.15, s = Math.min(2.75 / H, (rangkaian ? 2.7 : 1.9) / W), M = 56, titik = [], uv = [], idx = [], tebal = rangkaian ? 0.3 : 0.62;
+    const px = (x) => (x - W / 2) * s, py = (i) => (1 - i / N) * H * s;
+    baris.forEach(([a, b], i) => { const cx = (px(a) + px(b)) / 2, r = (px(b) - px(a)) / 2; for (let j = 0; j <= M; j++) { const t = (j / M) * Math.PI * 2, x = cx + r * Math.sin(t); titik.push(x, py(i), Math.cos(t) * r * tebal); uv.push((x / s + W / 2) / W, 1 - i / N); } });
+    for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * (M + 1) + j, b = a + M + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(titik, 3)); geo.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    g.add(jala(geo, new T.MeshPhysicalMaterial({ map: peta, emissiveMap: peta, emissive: "#ffffff", emissiveIntensity: 0.22, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3, alphaTest: 0.4, side: T.DoubleSide })));
+    const di = (y) => baris[jepit(Math.round((1 - y / (H * s)) * N), 0, N)], r = (y) => (px(di(y)[1]) - px(di(y)[0])) / 2, tengah = (y) => (px(di(y)[1]) + px(di(y)[0])) / 2;
+    const muka = (x, y) => { const q = r(y); return tebal * Math.sqrt(Math.max(0, q * q - (x - tengah(y)) ** 2)); }, tinggi = H * s, wajahY = Math.max(0.44, tinggi * 0.22);
+    return { muka, r, wajahY, bahuY: wajahY - 0.12, tinggi, wajahBesar: jepit(r(wajahY) / 0.62, 0.62, 0.92), warna, polos: true };
+  },
   flek(g) {
     const m = vinil("#8a4a2c", { roughness: 0.3 }), b = putaran(g, [[0.0, 0], [0.6, 0.02], [0.74, 0.28], [0.66, 0.68], [0.42, 1.0], [0.16, 1.17], [0, 1.2]], m, 0.86);
     bintik(g, [[-0.5, 0.3, 0.085], [0.52, 0.5, 0.07], [0.42, 0.2, 0.055], [-0.4, 0.86, 0.05], [0.3, 0.95, 0.06]], "#5f2d18", b.muka);
@@ -158,7 +184,7 @@ const sikat = new T.SphereGeometry(1, 24, 16), kelopakGeo = new T.SphereGeometry
 export function buatTokoh(nama) {
   const akar = new T.Group(), tubuh = new T.Group(); akar.add(tubuh);
   const b = BADAN[nama](tubuh), warnaKulit = b.kulit ?? "#fff3ea", hitam = vinil("#2a1218", { roughness: 0.3 });
-  const wajah = new T.Group(); wajah.position.set(0, b.wajahY, 0); wajah.userData.kaku = true; tubuh.add(wajah);
+  const wajah = new T.Group(); wajah.position.set(0, b.wajahY, 0); wajah.userData.kaku = true; wajah.visible = !b.polos; tubuh.add(wajah); // Produk tanpa wajah, supaya labelnya tidak tertutup.
   const W = b.wajahBesar ?? 1, muka = (x, y) => b.muka(x * W, b.wajahY + y * W) / W; wajah.scale.setScalar(W);
   const kelopakBahan = b.bahanUtama ?? vinil(b.warna);
   const mata = [-1, 1].map((s) => {

@@ -16,6 +16,30 @@ def baca(f):
     with wave.open(str(f)) as w: assert w.getframerate() == SR and w.getnchannels() == 1, "bentuk wav berubah"; return np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
 
 
+def arahan(u):
+    s = u["siapa"]; dasar = "Narator perempuan muda Jakarta, lagi cerita ke teman dekat sambil ketawa kecil, spontan, bukan membaca naskah" if s == "narator" else f"Pengisi suara tokoh kartun komedi yang aktingnya lepas dan berlebihan, {K.TOKOH[s][2]}, logat Jakarta santai, spontan, bukan membaca naskah"
+    return f"{dasar}. {u.get('gaya', '')}"
+suara_untuk = lambda s: K.NARATOR if s == "narator" else K.TOKOH[s][1]
+
+
+def beda(lama, baru):
+    """Ucapan yang kalimatnya berubah, atau None kalau susunan bicaranya sudah lain sehingga harus direkam dari awal."""
+    a, b = lama["adegan"], baru["adegan"]
+    if [[u["siapa"] for u in x["ucapan"]] for x in a] != [[u["siapa"] for u in x["ucapan"]] for x in b]: return None
+    d = [(i, j) for i, (x, y) in enumerate(zip(a, b)) for j, (u, v) in enumerate(zip(x["ucapan"], y["ucapan"])) if u["teks"] != v["teks"]]
+    return d if len(d) <= 5 else None
+
+
+def rekam_ulang(n, P, daftar):
+    """Hanya kalimat yang berubah yang direkam lagi, dikelompokkan dua suara per permintaan supaya hemat kuota. Entri belakangan di peta menggantikan yang lama."""
+    peta = json.loads((P / "peta.json").read_text()); nomor = 1 + max(int(p["berkas"][4:]) for p in peta); siapa = list(dict.fromkeys(n["adegan"][i]["ucapan"][j]["siapa"] for i, j in daftar))
+    for k in range(0, len(siapa), 2):
+        orang = siapa[k:k + 2]; bagian = [(i, j, n["adegan"][i]["ucapan"][j]) for i, j in daftar if n["adegan"][i]["ucapan"][j]["siapa"] in orang]
+        wav, model = bicara([(u["siapa"], u["teks"], arahan(u)) for *_, u in bagian], {s: suara_untuk(s) for s in orang})
+        (P / f"req-{nomor}.wav").write_bytes(wav); peta.append(dict(berkas=f"req-{nomor}", bagian=[[i, j] for i, j, _ in bagian], model=model)); nomor += 1
+    (P / "peta.json").write_text(json.dumps(peta))
+
+
 def rekam(n, P):
     """Narator dan tokoh pertama satu permintaan supaya obrolannya nyambung. Tokoh kedua permintaan sendiri."""
     semua = [(i, j, u) for i, a in enumerate(n["adegan"]) for j, u in enumerate(a["ucapan"])]
@@ -25,8 +49,7 @@ def rekam(n, P):
     for k, orang in enumerate(g for g in grup if g):
         bagian = [(i, j, u) for i, j, u in semua if u["siapa"] in orang]
         if not bagian: continue
-        dasar = lambda s: "Narator perempuan muda Jakarta, lagi cerita ke teman dekat sambil ketawa kecil, spontan, bukan membaca naskah" if s == "narator" else f"Pengisi suara tokoh kartun komedi yang aktingnya lepas dan berlebihan, {K.TOKOH[s][2]}, logat Jakarta santai, spontan, bukan membaca naskah"
-        wav, model = bicara([(u["siapa"], u["teks"], f"{dasar(u['siapa'])}. {u.get('gaya', '')}") for *_, u in bagian], {s: K.NARATOR if s == "narator" else K.TOKOH[s][1] for s in orang})
+        wav, model = bicara([(u["siapa"], u["teks"], arahan(u)) for *_, u in bagian], {s: suara_untuk(s) for s in orang})
         (P / f"req-{k}.wav").write_bytes(wav); peta.append(dict(berkas=f"req-{k}", bagian=[[i, j] for i, j, _ in bagian], model=model))
     (P / "peta.json").write_text(json.dumps(peta)); return peta
 
@@ -93,6 +116,15 @@ def rapatkan(x, kata, cepat):
     return y, [[round(geser(a) / cepat, 3), round(geser(b) / cepat, 3), k] for a, b, k in kata]
 
 
+def foto_produk(p):
+    """Foto asli ikut di dalam data film, jadi render di T4 dan di VPS memakai kemasan yang sama."""
+    if m := K.MODEL.get(p["file"]): return dict(nama=p["nama"], model=m)
+    import base64, io
+    from PIL import Image
+    i = Image.open(Path.home() / "produksi/foto" / Path(p["file"]).name).convert("RGBA"); i = i.crop(i.getchannel("A").getbbox()); i.thumbnail((1000, 1100)); b = io.BytesIO(); i.save(b, "PNG")
+    return dict(nama=p["nama"], foto="data:image/png;base64," + base64.b64encode(b.getvalue()).decode())
+
+
 def susun(n, s, P):
     """Menggabungkan naskah, susunan adegan, dan suara menjadi data.json yang diputar mesin film."""
     potongan, cocok = potong(n, P); laju = sum(len(k) for _, k in potongan.values()) / sum(len(x) / SR for x, _ in potongan.values()); cepat = round(min(1.06, max(1.0, 2.6 / laju)), 3)
@@ -116,4 +148,6 @@ def susun(n, s, P):
                 if e is not m and e.get("tokoh") == m["tokoh"] and e["t"] < m["t"] + 0.35: e["t"] = round(m["t"] + 0.4, 3)
         lama = round(t - JEDA + (1.1 if i == len(n["adegan"]) - 1 else 0.22), 3)
         film.append(dict(tempat=b["tempat"], tokoh=b["tokoh"], kotak=(n["judul"] if i == 0 else a.get("kotak") or ""), ucapan=ucapan, aksi=sorted(aksi, key=lambda e: e["t"]), lama=lama, mulai=round(t0, 3))); t0 += lama
-    data = dict(mode=n["mode"], judul=n["judul"], cocok=round(cocok, 3), lama=round(t0, 3), adegan=film); (P / "data.json").write_text(json.dumps(data, ensure_ascii=False)); return data, vo
+    if n.get("produk"): produk = foto_produk(n["produk"])
+    else: produk = None
+    data = dict(**({"produk": produk} if produk else {}), mode=n["mode"], judul=n["judul"], cocok=round(cocok, 3), lama=round(t0, 3), adegan=film); (P / "data.json").write_text(json.dumps(data, ensure_ascii=False)); return data, vo

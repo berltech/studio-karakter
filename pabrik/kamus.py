@@ -18,6 +18,20 @@ TOKOH = {
 }
 NARATOR = "Leda"
 PRODUK = {"sunscreen", "wash", "toner", "krim"}
+# Kemasan yang sudah punya model 3D sendiri. Produk lain dibentuk otomatis dari fotonya.
+MODEL = {"pk-04-019.png": "wash", "pk-05-022.png": "toner", "pk-07-028.png": "krim", "pk-21-090.png": "sunscreen"}
+UMUM = set("b erl feminine wash facial serum cream krim series day night care sunscreen intense moisturizing toner treatment oil control acne spot very berry advance lip balm body lotion soap powder brightening lightening moisturizer satu set dengan pouch tas dus botol terbuka tertutup travel size barrier essence mist gel cleanser secret glow active".split())
+
+
+def tokoh(produk=None):
+    """Daftar tokoh untuk satu video. Produk yang dijual tampil sebagai tokoh diam bernama "produk"."""
+    return {**TOKOH, "produk": (f"{produk}, tampil dengan kemasan aslinya. Tidak punya wajah dan tidak bicara, tapi bisa bergerak", "", "")} if produk else TOKOH
+
+
+def khas(produk):
+    """Kata yang menandai produk ini di ucapan, misalnya Manjacare."""
+    kata = [w for w in "".join(c if c.isalnum() else " " for c in produk.lower()).split() if len(w) > 2]
+    return [w for w in kata if w not in UMUM] or kata
 TEMPAT = {"kulit": "permukaan kulit wajah, siang, tempat paling umum", "kulit_terik": "permukaan kulit di bawah matahari terik", "kulit_malam": "permukaan kulit malam hari", "kulit_cerah": "permukaan kulit yang sudah cerah dan sehat, untuk akhir bahagia",
           "wastafel": "wastafel kamar mandi, untuk cuci muka dan rutinitas", "meja_rias": "meja rias di kamar", "luar": "luar ruangan, langit biru dan bukit", "polos": "latar merah muda polos, untuk penjelasan atau ajakan"}
 GERAK = {"muncul": "keluar dari bawah", "jatuh": "mendarat dari atas", "masuk_kiri": "berlari masuk dari kiri", "masuk_kanan": "berlari masuk dari kanan", "kabur_kiri": "lari keluar ke kiri", "kabur_kanan": "lari keluar ke kanan",

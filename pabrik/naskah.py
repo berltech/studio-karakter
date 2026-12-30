@@ -4,17 +4,25 @@ from . import kamus as K
 from .agen import ambil_json, panggil
 
 MODE = {"edukasi": "Ini edukasi murni. Jangan menyebut merek, nama produk, atau ajakan membeli, termasuk di caption dan hashtag. Tokoh sunscreen, wash, toner, dan krim boleh ada, tapi hanya sebagai jenis produk umum.",
-        "tapin": "Edukasi dengan produk disebut SATU kali saja, di dua adegan terakhir, setelah penonton dapat ilmunya. Nama produk dan klaimnya harus persis sesuai catatan brand di vault. Tokoh sunscreen, wash, toner, dan krim tampil dengan kemasan asli B Erl."}
+        "tapin": "Edukasi dengan produk disebut SATU kali saja, di dua adegan terakhir, setelah penonton dapat ilmunya. Klaimnya harus persis sesuai catatan produk itu di vault, folder Produk/PK."}
+# Aturan pemilik 30 Des 2026: TikTok sensitif soal topik ini, jadi kata-kata ini tidak boleh muncul di mana pun untuk Manjacare.
+TABU = {"manjacare": re.compile(r"miss[\s_-]*v\b|kewanitaan|vagina|(?:area|daerah|bagian)\s+(?:femin\w*|intim|sensitif)|areakewanitaan|areaintim|feminine\s*wash|femininewash", re.I)}
 UCAP = re.compile(r"<[^>]+>")
 
 
 def bersih(t): return re.sub(r"\s+", " ", UCAP.sub(" ", t)).strip()
 
 
-def aturan(mode, arahan=""):
+def jual(mode, produk):
+    if mode != "tapin" or not produk: return ""
+    return (f"\nProduk yang dijual di video ini HANYA: {produk}. Baca catatannya di vault. Jangan menyebut atau mengarang produk lain. Boleh disebut dengan nama pendeknya. "
+            "Di layar, produknya tampil dengan kemasan asli dan tidak bicara, jadi jangan menulis ucapan untuknya. Tokoh wash, toner, krim, dan sunscreen adalah jenis umum tanpa merek, jangan dipakai mewakili produk ini.")
+
+
+def aturan(mode, arahan="", produk=""):
     return f"""Video animasi 3D vertikal untuk TikTok, 30 sampai 42 detik. Tokohnya lucu dan hidup, seperti film kartun pendek, bukan iklan dan bukan pelajaran sekolah.
 
-{MODE[mode]}
+{MODE[mode]}{jual(mode, produk)}
 
 Isi
 - Total 70 sampai 95 kata yang diucapkan, 6 sampai 8 adegan, tiap adegan 1 sampai 3 ucapan, tiap ucapan paling banyak 16 kata.
@@ -49,6 +57,10 @@ def periksa_naskah(n):
     asing = {u["siapa"] for u in semua} - set(K.TOKOH) - {"narator"}
     if asing: g.append(f"tokoh tidak dikenal: {', '.join(sorted(asing))}")
     if len({u["siapa"] for u in semua} - {"narator"}) > 2: g.append("lebih dari dua tokoh yang bicara selain narator")
+    if (p := (n.get("produk") or {}).get("nama")) and not any(w in bersih(u["teks"]).lower() for u in semua for w in K.khas(p)): g.append(f"produk {p} belum disebut di ucapan")
+    seluruh = " | ".join([n.get("judul", ""), n.get("caption", ""), *n.get("hashtag", []), *[a.get("kotak") or "" for a in adegan], *[bersih(u["teks"]) for u in semua]])
+    for nama, pola in TABU.items():
+        if nama in f"{(n.get('produk') or {}).get('nama', '')} {seluruh}".lower() and (m := pola.search(seluruh)): g.append(f'kata "{m[0]}" dilarang pemilik untuk {nama.title()}, pakai kiasan seperti si tembem, dan sebut produknya cukup {nama.title()}')
     for u in semua:
         if len(bersih(u["teks"]).split()) > 18: g.append(f"ucapan terlalu panjang: {bersih(u['teks'])[:50]}")
         if "—" in u["teks"] or "–" in u["teks"]: g.append("ada tanda pisah panjang")
@@ -61,32 +73,46 @@ def riset(topik, arahan=""):
                    "Balas maksimal 7 butir fakta singkat yang disepakati sumber kesehatan kulit terpercaya, masing-masing dengan link sumbernya, lalu 2 salah kaprah yang paling sering dipercaya orang Indonesia.")
 
 
-def tulis(topik, mode, bahan, arahan=""):
-    minta = f"Permintaan khusus pemilik di luar antrean. Jangan menyimpan naskah lewat alat. Tulis naskah: {topik}.\nBaca dulu Konten/Gaya copy, Konten/Naskah animasi, dan folder Pelajaran di vault.\n\n{aturan(mode, arahan)}\n\nBahan riset:\n{bahan}\n\nBalas HANYA JSON berbentuk: {BENTUK}"
+def ide(tema, mode, sudah, produk=""):
+    """Usulan topik untuk satu tema. Tokoh yang tidak dikenal mesin film dibuang."""
+    d = ambil_json(panggil("riset", f"Ini permintaan khusus pemilik, bukan tugas harian. Jangan menyimpan ide lewat alat. Usulkan 8 topik video animasi edukasi TikTok untuk tema: {tema}.\n"
+        f"{f'Topiknya harus bisa disambung wajar ke produk ini di akhir: {produk}. Baca catatannya di vault, folder Produk/PK.' if mode == 'tapin' else 'Topiknya murni edukasi, tanpa merek dan tanpa produk.'}\n"
+        "Baca dulu Konten/Catatan pemilik, Konten/Aturan konten, Konten/Naskah animasi, Konten/Gaya copy, dan folder Pelajaran di vault. Cek web seperlunya untuk salah kaprah yang memang dipercaya orang Indonesia.\n"
+        "Tiap topik berisi satu kejadian atau salah kaprah yang spesifik, 5 sampai 14 kata, dan bisa dijadikan cerita lucu antar tokoh. Delapan topiknya harus benar-benar berbeda. Faktanya harus benar.\n"
+        f"Tokoh yang tersedia:\n{K.daftar(K.TOKOH)}\n\nTopik yang sudah pernah dibuat, jangan diulang:\n" + ("\n".join(f"- {t}" for t in sudah) or "- belum ada") +
+        '\n\nBalas HANYA JSON: {"ide": [{"topik": "...", "alasan": "satu kalimat pendek kenapa orang berhenti scroll", "tokoh": ["satu atau dua nama tokoh dari daftar"]}]}'))
+    hasil = [dict(topik=re.sub(r"\s+", " ", str(x["topik"])).strip()[:300], alasan=re.sub(r"\s+", " ", str(x.get("alasan", ""))).strip()[:300], tokoh=[t for t in x.get("tokoh") or [] if t in K.TOKOH][:2]) for x in d.get("ide") or [] if len(str(x.get("topik", "")).strip()) >= 8]
+    if not hasil: raise ValueError("tidak ada topik di jawabannya")
+    return hasil[:12]
+
+
+def tulis(topik, mode, bahan, arahan="", produk=""):
+    minta = f"Permintaan khusus pemilik di luar antrean. Jangan menyimpan naskah lewat alat. Tulis naskah: {topik}.\nBaca dulu Konten/Catatan pemilik, Konten/Aturan konten, Konten/Gaya copy, Konten/Naskah animasi, dan folder Pelajaran di vault.\n\n{aturan(mode, arahan, produk)}\n\nBahan riset:\n{bahan}\n\nBalas HANYA JSON berbentuk: {BENTUK}"
     n = ambil_json(panggil("copywriter", minta))
-    if g := periksa_naskah(n): n = perbaiki(n, g, mode, bahan, arahan)
+    if g := periksa_naskah(n): n = perbaiki(n, g, mode, bahan, arahan, produk)
     return n
 
 
-def perbaiki(n, temuan, mode, bahan, arahan=""):
-    return ambil_json(panggil("copywriter", f"Perbaiki naskah animasi ini sesuai temuan, tanpa membuatnya kaku. Jangan menyimpan lewat alat.\n\nTemuan:\n{json.dumps(temuan, ensure_ascii=False)}\n\n{aturan(mode, arahan)}\n\nNaskah:\n{json.dumps(n, ensure_ascii=False)}\n\nBahan riset:\n{bahan}\n\nBalas HANYA JSON lengkap berbentuk: {BENTUK}"))
+def perbaiki(n, temuan, mode, bahan, arahan="", produk=""):
+    return ambil_json(panggil("copywriter", f"Perbaiki naskah animasi ini sesuai temuan, tanpa membuatnya kaku. Jangan menyimpan lewat alat.\n\nTemuan:\n{json.dumps(temuan, ensure_ascii=False)}\n\n{aturan(mode, arahan, produk)}\n\nNaskah:\n{json.dumps(n, ensure_ascii=False)}\n\nBahan riset:\n{bahan}\n\nBalas HANYA JSON lengkap berbentuk: {BENTUK}"))
 
 
-def periksa(n, mode, bahan):
+def periksa(n, mode, bahan, produk=""):
     return ambil_json(panggil("checker", "Permintaan khusus pemilik di luar antrean. Jangan memakai alat beri_hasil. Periksa naskah animasi ini: fakta terhadap bahan riset, klaim terhadap catatan brand, dan bahasanya. "
-        "Baca Konten/Gaya copy. Nilai juga: apakah pembukanya bikin berhenti scroll, apakah terdengar seperti orang ngobrol, dan apakah ceritanya lucu.\n"
-        f'Balas HANYA JSON: {{"lolos": true atau false, "nilai_hook": 1-10, "nilai_bahasa": 1-10, "temuan": ["..."]}}. False kalau ada fakta atau klaim yang salah, atau salah satu nilai di bawah 7.\n\n{aturan(mode)}\n\nBahan riset:\n{bahan}\n\nNaskah:\n{json.dumps(n, ensure_ascii=False)}'))
+        "Baca Konten/Catatan pemilik, Konten/Aturan konten, dan Konten/Gaya copy. Naskah yang melanggar catatan pemilik tidak lolos. Nilai juga: apakah pembukanya bikin berhenti scroll, apakah terdengar seperti orang ngobrol, dan apakah ceritanya lucu.\n"
+        f'Balas HANYA JSON: {{"lolos": true atau false, "nilai_hook": 1-10, "nilai_bahasa": 1-10, "temuan": ["..."]}}. False kalau ada fakta atau klaim yang salah, atau salah satu nilai di bawah 7.\n\n{aturan(mode, "", produk)}\n\nBahan riset:\n{bahan}\n\nNaskah:\n{json.dumps(n, ensure_ascii=False)}'))
 
 
 def periksa_susunan(n, s):
-    g, adegan = [], s.get("adegan") or []
+    g, adegan = [], s.get("adegan") or []; produk = (n.get("produk") or {}).get("nama"); KENAL = K.tokoh(produk)
     if len(adegan) != len(n["adegan"]): return [f"harus ada {len(n['adegan'])} adegan, ada {len(adegan)}"]
     if adegan and not str((adegan[0].get("bidikan") or [""])[0]).startswith("dekat") and n["adegan"][0]["ucapan"][0]["siapa"] != "narator": g.append("adegan 1: bidikan pertama harus dekat ke tokoh yang bicara")
     for i, (a, b) in enumerate(zip(n["adegan"], adegan), 1):
         nama = [t.get("nama") for t in b.get("tokoh") or []]; di = f"adegan {i}: "
         if b.get("tempat") not in K.TEMPAT: g.append(di + f"tempat {b.get('tempat')} tidak dikenal")
         if not 1 <= len(nama) <= 3 or len(set(nama)) != len(nama): g.append(di + "harus ada 1 sampai 3 tokoh berbeda")
-        g += [di + f"tokoh {x} tidak dikenal" for x in nama if x not in K.TOKOH]
+        g += [di + f"tokoh {x} tidak dikenal" for x in nama if x not in KENAL]
+        if produk and any(w in bersih(u["teks"]).lower() for u in a["ucapan"] for w in K.khas(produk)) and "produk" not in nama: g.append(di + "produknya disebut, jadi tokoh produk harus tampil di adegan ini")
         g += [di + f"{u['siapa']} bicara tapi tidak ada di adegan" for u in a["ucapan"] if u["siapa"] not in ("narator", *nama)]
         if len(b.get("bidikan") or []) != len(a["ucapan"]): g.append(di + "jumlah bidikan harus sama dengan jumlah ucapan")
         for x in b.get("bidikan") or []:
@@ -112,14 +138,15 @@ def periksa_susunan(n, s):
 CONTOH = '{"adegan": [{"tempat": "kulit", "tokoh": [{"nama": "flek", "posisi": 0.5, "emosi": "licik"}, {"nama": "kulit", "posisi": -0.6, "emosi": "sedih"}], "bidikan": ["dekat:flek", "semua"], "aksi": [{"ucapan": 0, "kata": "", "tokoh": "flek", "gerak": "muncul"}, {"ucapan": 1, "kata": "matahari", "tokoh": "kulit", "gerak": "kaget", "emosi": "takut"}, {"ucapan": 1, "kata": "berkilau", "benda": "kilau", "tokoh": "kulit"}]}]}'
 
 
-def sutradarai(n):
+def sutradarai(n, catatan="", lama=None):
+    produk = (n.get("produk") or {}).get("nama")
     naskah = {"judul": n["judul"], "adegan": [{"no": i + 1, "kejadian": a.get("kejadian", ""), "ucapan": [{"no": j, "siapa": u["siapa"], "teks": bersih(u["teks"]), "gaya": u.get("gaya", "")} for j, u in enumerate(a["ucapan"])]} for i, a in enumerate(n["adegan"])]}
-    minta = f"""Susun adegan untuk naskah ini.
+    minta = f"""Susun adegan untuk naskah ini. Baca dulu Konten/Catatan pemilik di vault, terutama soal animasi dan gambar.
 
 Tempat:
 {K.daftar(K.TEMPAT)}
 Tokoh:
-{K.daftar(K.TOKOH)}
+{K.daftar(K.tokoh(produk))}
 Gerak:
 {K.daftar(K.GERAK)}
 Emosi: {', '.join(K.EMOSI)}
@@ -132,8 +159,11 @@ Aturan bentuk
 - bidikan: satu per ucapan, berurutan. "semua", "sedang:nama", atau "dekat:nama". Jangan dekat ke tokoh yang belum masuk.
 - aksi: "ucapan" nomor ucapan mulai dari 0, "kata" satu kata dari ucapan itu yang memicunya, kosong berarti di awal ucapan. Isi "gerak", "emosi", atau keduanya untuk tokoh, atau "benda". 2 sampai 5 aksi per adegan.
 - Tokoh yang tidak punya gerak muncul, jatuh, atau masuk dianggap sudah ada sejak awal adegan. Di adegan pertama, bidikan pertamanya harus "dekat" ke tokoh yang bicara, dan tokoh itu sudah ada sejak awal, tanpa gerak masuk.
+{f"- Produk yang dijual: {produk}. Tampilkan tokoh produk di adegan yang menyebutnya, di posisi yang jelas, dan jangan di adegan awal. Bidikan boleh dekat:produk. Jangan memakai wash, toner, krim, atau sunscreen untuk mewakilinya." if produk else ""}
 - Pakai juga benda yang dipegang (koper, lemon, payung, kacamata) kalau membuat adegannya lebih lucu.
 
+{f"Ini revisi video yang sudah jadi. Catatan pemilik, wajib dituruti: {catatan}. Bagian yang tidak dikeluhkan dipertahankan." if catatan else ""}
+{f"Susunan sebelumnya: {json.dumps(lama, ensure_ascii=False)}" if lama else ""}
 Balas HANYA JSON seperti contoh ini: {CONTOH}
 
 Naskah:

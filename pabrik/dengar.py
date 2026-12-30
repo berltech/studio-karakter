@@ -4,8 +4,10 @@ from pathlib import Path
 import numpy as np
 from faster_whisper import WhisperModel
 
-m = WhisperModel("small", device="cpu", compute_type="int8", download_root="/model", cpu_threads=6)
+GPU = len(sys.argv) > 2 and sys.argv[2] == "cuda"
+m = WhisperModel("small", device="cuda", compute_type="int8_float16", download_root="/content/model") if GPU else WhisperModel("small", device="cpu", compute_type="int8", download_root="/model", cpu_threads=6)
 for f in sorted(Path(sys.argv[1]).glob("req-*.wav")):
+    if f.with_suffix(".json").exists(): continue
     with wave.open(str(f)) as w: sr, x = w.getframerate(), np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
     y = np.interp(np.arange(0, len(x) / sr, 1 / 16000), np.arange(len(x)) / sr, x).astype(np.float32)
     s, _ = m.transcribe(y, language="id", word_timestamps=True, vad_filter=False, condition_on_previous_text=False, beam_size=5)
