@@ -3,7 +3,13 @@ import * as T from "three";
 import { vinil, doff, emas, jala, kanvas, pegas, getar, halus, acak, campur, jepit } from "./bahan.js";
 import { kotak } from "./tempat.js";
 const bening = (warna, o) => new T.MeshPhysicalMaterial({ color: warna, roughness: 0.05, clearcoat: 1, transparent: true, opacity: o, depthWrite: false });
-const teksur = (teks, warna = "#2a1620") => kanvas(512, 300, (k) => { k.textAlign = "center"; k.textBaseline = "middle"; k.fillStyle = warna; let u = 190; do { k.font = `800 ${u}px Outfit`; u -= 8; } while (k.measureText(teks).width > 460 && u > 40); k.fillText(teks, 256, 160); });
+// Tulisan panjang dipecah sampai tiga baris, lalu dipilih pembagian yang hurufnya paling besar dan tetap muat.
+const teksur = (teks, warna = "#2a1620") => kanvas(512, 300, (k) => {
+  const kata = teks.split(/\s+/), muat = (baris) => { let u = 190; for (; u > 20; u -= 6) { k.font = `800 ${u}px Outfit`; if (u * 1.08 * baris.length <= 250 && baris.every((b) => k.measureText(b).width <= 460)) break; } return { baris, u }; };
+  const bagi = (n) => { const h = []; const jalan = (dari, sisa, ada) => { if (sisa === 1) return h.push([...ada, kata.slice(dari).join(" ")]); for (let i = dari + 1; i <= kata.length - sisa + 1; i++) jalan(i, sisa - 1, [...ada, kata.slice(dari, i).join(" ")]); }; jalan(0, n, []); return h; };
+  const { baris, u } = [1, 2, 3].filter((n) => n <= kata.length).flatMap(bagi).map(muat).reduce((a, b) => (b.u > a.u ? b : a));
+  k.textAlign = "center"; k.textBaseline = "middle"; k.fillStyle = warna; k.font = `800 ${u}px Outfit`; baris.forEach((b, i) => k.fillText(b, 256, 156 + (i - (baris.length - 1) / 2) * u * 1.08));
+});
 
 // Tanda silang dan centang menempel di pojok atas papan kalau ada, supaya tulisannya tetap terbaca, atau di samping atas tokohnya, supaya mukanya tidak tertutup.
 const tempatTanda = (g, p) => { if (p.papan) { const x = p.x ?? 0; g.position.set(x + (x > 0 ? -1.08 : 1.08), 3.2, -0.55); return 0.36; } if (!p.tokoh) { g.position.set(0, p.pusat + 0.2, 2); return 1; } const a = p.pada(p.tokoh), kanan = a.x > 0.2 ? -1 : 1; g.position.set(a.x + kanan * 0.85 * a.besar, a.y + a.tinggi * a.besar * 0.98, a.z + 0.7); return 0.5; };

@@ -131,6 +131,12 @@ def kuota_habis(t, kabar):
     telegram("kuota", "Kuota suara Gemini hari ini habis. Video animasi yang tersisa menunggu dan lanjut sendiri setelah kuotanya terisi, biasanya jam 15.00 WIB.")
 
 
+def limit_claude(t, kabar):
+    """Batas pemakaian Claude juga bukan kegagalan. Dicoba lagi tiap 20 menit dari tahap yang belum selesai."""
+    kabar.hidup = False; SEWA.tutup(); studio("tunda", dict(id=t["id"], pesan="Menunggu batas pemakaian Claude terbuka lagi. Lanjut sendiri, tidak perlu diklik."))
+    telegram("limit", "Akun Claude untuk agent sedang kena batas pemakaian. Video animasi yang tersisa menunggu dan lanjut sendiri setelah batasnya terbuka.")
+
+
 def belajar():
     """Memeriksa alasan baru dari pemilik tiap menit, lalu memperbarui catatan otak di Obsidian."""
     while True:
@@ -180,6 +186,9 @@ def antrean(jenis, kerja):
         except (Exception, SystemExit) as e:
             if type(e).__name__ == "KuotaHabis":
                 try: kuota_habis(t, kabar); jeda = time.time() + 3600; print(jenis, t["id"], "menunggu kuota", flush=True); continue
+                except Exception as x: print("tunda gagal:", type(x).__name__, flush=True)
+            if type(e).__name__ == "AgentLimit":
+                try: limit_claude(t, kabar); jeda = time.time() + 1200; print(jenis, t["id"], "menunggu limit Claude", flush=True); continue
                 except Exception as x: print("tunda gagal:", type(x).__name__, flush=True)
             traceback.print_exc(); kabar.hidup = False
             try: studio("gagal", dict(id=t["id"], pesan=pesan(e)))
