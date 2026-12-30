@@ -169,6 +169,9 @@ def cari_ide():
             time.sleep(10)
 
 
+AKTIF = set()
+
+
 def antrean(jenis, kerja):
     jeda = 0
     while True:
@@ -181,7 +184,7 @@ def antrean(jenis, kerja):
                 if not SEWA.mesin and (s := SEWA.saldo()) is not None and s < 20: telegram("saldo", f"Unit Colab tinggal {s:g}. Kalau habis, video animasi otomatis dibuat di VPS.")
             time.sleep(5); continue
         P = SINI / "proyek" / f"animasi-{t['id']}"; P.mkdir(parents=True, exist_ok=True); kabar = Kabar(t, P)
-        print(jenis, t["id"], "mulai", flush=True)
+        print(jenis, t["id"], "mulai", flush=True); AKTIF.add(t["id"])
         try: kerja(t, P, kabar); print(jenis, t["id"], "selesai", flush=True)
         except (Exception, SystemExit) as e:
             if type(e).__name__ == "KuotaHabis":
@@ -193,13 +196,18 @@ def antrean(jenis, kerja):
             traceback.print_exc(); kabar.hidup = False
             try: studio("gagal", dict(id=t["id"], pesan=pesan(e)))
             except Exception: pass
-        finally: kabar.hidup = False
+        finally: kabar.hidup = False; AKTIF.discard(t["id"])
 
 
 if __name__ == "__main__":
     # Mesin yang tertinggal dari pekerja sebelumnya dimatikan dulu, dan mesin yang dipakai ditutup saat layanan berhenti.
     subprocess.run([t4.COLAB, "stop", "-s", t4.Sewa.NAMA], capture_output=True, timeout=90)
-    def berhenti(*_): SEWA.tutup(); sys.exit(0)
+    def berhenti(*_):
+        """Yang sedang dikerjakan kembali ke antrean. os._exit dipakai karena SystemExit akan tertangkap antrean dan tercatat sebagai kegagalan."""
+        for i in list(AKTIF):
+            try: studio("tunda", dict(id=i, pesan="Layanan sempat dimulai ulang. Lanjut sendiri."))
+            except Exception: pass
+        SEWA.tutup(); os._exit(0)
     signal.signal(signal.SIGTERM, berhenti)
     # Dua naskah berjalan bersamaan. Kunci per agent membuat keduanya bergantian seperti ban berjalan.
     for _ in range(2): threading.Thread(target=antrean, args=("naskah", tulis), daemon=True).start()
