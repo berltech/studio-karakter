@@ -152,7 +152,7 @@ def belajar():
 def lapor_mesin():
     """Sisa unit Colab untuk layar Studio. Saat T4 menyala diperbarui lebih sering."""
     while True:
-        try: studio("mesin", dict(saldo=SEWA.saldo(), menyala=bool(SEWA.mesin), hari_ini=round(SEWA.terpakai(), 2), batas_hari=SEWA.BATAS_HARI))
+        try: studio("mesin", dict(saldo=SEWA.saldo(), menyala=bool(SEWA.mesin), hari_ini=round(SEWA.terpakai(), 2)))
         except Exception as e: print("status mesin gagal:", type(e).__name__, flush=True)
         time.sleep(90 if SEWA.mesin else 300)
 

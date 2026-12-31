@@ -115,7 +115,7 @@ class Sewa:
     """Satu mesin T4 yang dipakai bergantian oleh semua video di antrean, lalu dimatikan kalau menganggur.
     Kalau T4 tidak bisa dipakai, ambil() mengembalikan None dan pemanggil mengerjakannya di VPS."""
     BUKU, NAMA, GANTI, NGANGGUR = SINI / "hasil/pemakaian-t4.json", "studio", 5400, 60
-    TARIF, BATAS_HARI = 1.32, 5.0  # Unit per jam, terukur 30 Des 2026, dan batas unit per hari.
+    TARIF = 1.32  # Unit per jam, terukur 30 Des 2026.
 
     def __init__(self): self.mesin, self.utas, self.nyala, self.pakai, self.sebab = None, None, 0, 0, ""
     def buku(self): return json.loads(self.BUKU.read_text()) if self.BUKU.exists() else {}
@@ -128,7 +128,6 @@ class Sewa:
         if self.mesin and self.umur() > self.GANTI: self.tutup()
         self.pakai = time.time()
         if self.mesin: return
-        if self.terpakai() >= self.BATAS_HARI: self.sebab = f"batas {self.BATAS_HARI:g} unit hari ini sudah tercapai"; return
         def nyalakan():
             m = Mesin(self.NAMA, batas=self.GANTI + 1800); self.nyala = time.time()
             try: m.__enter__(); self.mesin, self.sebab = m, ""
