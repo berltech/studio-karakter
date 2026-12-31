@@ -90,8 +90,9 @@ def buat(t, P, kabar):
     if ubah: catat("Merekam ulang kalimat yang berubah", "Gemini TTS", lambda: suara.rekam_ulang(n, P, ubah))
     elif ubah is None:
         for f in [*P.glob("req-*"), P / "susunan.json", P / "peta.json"]: f.unlink(missing_ok=True)
-    simpan(lama, n); f = P / "susunan.json"; SEWA.mulai()
+    simpan(lama, n); f = P / "susunan.json"
     s = json.loads(f.read_text()) if f.exists() else simpan(f, catat("Menyusun adegan", "Agent Sutradara", lambda: naskah.sutradarai(n, revisi.get("catatan", ""), susunan_lama if revisi.get("bagian") == "gambar" else None)))
+    SEWA.mulai()  # Setelah adegan jadi, supaya mesin tidak menyala sia-sia saat agent sedang kena limit.
     if not (P / "peta.json").exists(): catat("Merekam suara", "Gemini TTS", lambda: suara.rekam(n, P))
     mesin = catat("Menunggu mesin T4", "Google Colab", SEWA.ambil)
     def di_t4(kerja):

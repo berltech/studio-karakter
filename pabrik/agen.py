@@ -9,16 +9,18 @@ class AgentLimit(RuntimeError):
     """Akun Claude di 9router sedang kena batas pemakaian. Pekerjaannya ditunda, bukan digagalkan."""
 
 
-def kena_limit(agent):
+def kena_limit(agent, sejak):
     """Hermes tidak mencetak sebabnya, jadi dibaca dari catatan agent selama panggilan terakhir."""
-    r = subprocess.run(["sudo", "docker", "exec", f"agent-{agent}", "sh", "-c", "find /opt/data/logs -name agent.log -mmin -10 -exec tail -n 40 {} +"], capture_output=True, text=True, timeout=30)
-    return "rate_limit_error" in r.stdout
+    r = subprocess.run(["sudo", "docker", "exec", f"agent-{agent}", "sh", "-c", "tail -n 400 /opt/data/logs/agent.log"], capture_output=True, text=True, timeout=30)
+    awal = time.strftime("%F %T", time.localtime(sejak - 2))
+    return any("rate_limit_error" in b and b[:4].isdigit() and b[:19] >= awal for b in r.stdout.splitlines())
 
 
 def panggil(agent, teks, batas=420):
-    with SATU[agent]: r = subprocess.run(["sudo", "docker", "exec", f"agent-{agent}", "timeout", str(batas), "hermes", "-z", teks], capture_output=True, text=True, timeout=batas + 30)
+    with SATU[agent]:
+        sejak = time.time(); r = subprocess.run(["sudo", "docker", "exec", f"agent-{agent}", "timeout", str(batas), "hermes", "-z", teks], capture_output=True, text=True, timeout=batas + 30)
     if r.returncode or not r.stdout.strip():
-        if kena_limit(agent): raise AgentLimit(f"Akun Claude untuk agent {agent} sedang kena batas pemakaian.")
+        if kena_limit(agent, sejak): raise AgentLimit(f"Akun Claude untuk agent {agent} sedang kena batas pemakaian.")
         raise RuntimeError(f"Agent {agent} tidak menjawab. {(r.stderr or r.stdout)[-300:]}")
     return r.stdout
 
