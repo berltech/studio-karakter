@@ -225,6 +225,7 @@ if __name__ == "__main__":
         for i in list(AKTIF):
             try: studio("tunda", dict(id=i, pesan="Layanan sempat dimulai ulang. Lanjut sendiri."))
             except Exception: pass
+        if SEWA.utas: SEWA.utas.join(45)  # Mesin yang sedang dinyalakan ditunggu dulu, supaya tidak tertinggal menyala tanpa pemilik.
         SEWA.tutup(); os._exit(0)
     signal.signal(signal.SIGTERM, berhenti)
     # Dua naskah berjalan bersamaan. Kunci per agent membuat keduanya bergantian seperti ban berjalan.
