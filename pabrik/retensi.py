@@ -48,14 +48,17 @@ def alat(nama, panggilan):
     return hasil
 
 
+def pemilik(nama): return alat(nama, [("account_user_get", dict(fields=["username"]))])[0]["username"].lower()
+
+
 def ambil(nama):
-    """Semua video satu akun, paling banyak 200 terbaru."""
-    isi, kursor = [], None
+    """Semua video satu akun, paling banyak 200 terbaru. Nama akunnya dari TikTok, bukan dari nama sambungan."""
+    isi, kursor, asli = [], None, pemilik(nama)
     for _ in range(10):
         d = alat(nama, [("account_user_post_list_get", dict(fields=MEDAN, max_count=20, **({"cursor": kursor} if kursor else {})))])[0]; isi += d.get("videos") or []
         if not d.get("has_more"): break
         kursor = d["cursor"]
-    return [dict(item_id=v["item_id"], akun=nama, caption=v.get("caption", ""), link=(v.get("share_url") or "").split("?")[0], tayang=int(v["create_time"]), durasi=v.get("video_duration") or 0, views=v.get("video_views") or 0, rata=v.get("average_time_watched") or 0, selesai=v.get("full_video_watched_rate") or 0,
+    return [dict(item_id=v["item_id"], akun=asli, caption=v.get("caption", ""), link=(v.get("share_url") or "").split("?")[0], tayang=int(v["create_time"]), durasi=v.get("video_duration") or 0, views=v.get("video_views") or 0, rata=v.get("average_time_watched") or 0, selesai=v.get("full_video_watched_rate") or 0,
                  suka=v.get("likes") or 0, komentar=v.get("comments") or 0, bagi=v.get("shares") or 0, simpan=v.get("favorites") or 0, pengikut=v.get("new_followers") or 0,
                  kurva={str(int(a["second"])): round(a["percentage"] * 100, 1) for a in v.get("video_view_retention") or []}, sumber={s["impression_source"]: round(s["percentage"] * 100, 1) for s in v.get("impression_sources") or [] if s["percentage"]}) for v in isi]
 
@@ -157,3 +160,8 @@ def untuk_naskah():
     r = baca(); a = [f"- {x['aturan']} ({x['status']})" for x in r["resep"]]
     return (f"Target utama: penonton yang bertahan di detik 10 minimal {r['target']}%{f', sekarang baru {r["kini"]}%' if r.get('kini') else ''}. Utamakan 10 detik pertama di atas segalanya.\n" + ("Resep dari data TikTok akun ini:\n" + "\n".join(a) + "\n" if a else "")
             + (f"Yang sedang diuji, wajib dipakai di video ini: {r['uji']['yang_diuji']}. Caranya: {r['uji']['cara']}\n" if r.get("uji") else ""))
+
+
+if __name__ == "__main__":
+    import sys
+    print(pemilik(sys.argv[1]))
