@@ -130,7 +130,7 @@ def susun(n, s, P):
     potongan, cocok = potong(n, P); laju = sum(len(k) for _, k in potongan.values()) / sum(len(x) / SR for x, _ in potongan.values()); cepat = round(min(1.06, max(1.0, 2.6 / laju)), 3)
     potongan = {k: rapatkan(*v, cepat) for k, v in potongan.items()}; film, vo, t0 = [], [], 0.0
     for i, (a, b) in enumerate(zip(n["adegan"], s["adegan"])):
-        t, ucapan = 0.2 if i else 0.3, []
+        t, ucapan = 0.2 if i else 0.1, []  # Di awal video tidak boleh ada jeda sunyi.
         for j, u in enumerate(a["ucapan"]):
             x, kata = potongan[i, j]; kata = [[round(p + t, 3), round(q + t, 3), k] for p, q, k in kata]; ucapan.append(dict(siapa=u["siapa"], teks=bersih(u["teks"]), mulai=round(t, 3), akhir=kata[-1][1], kata=kata, bidikan=b["bidikan"][j])); vo.append((t0 + t, x)); t += len(x) / SR + JEDA
         aksi = []

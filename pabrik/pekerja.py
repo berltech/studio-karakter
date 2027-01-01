@@ -2,7 +2,7 @@
 Dua antrean berjalan terpisah: menulis naskah (ringan) dan membuat video (berat, satu per satu)."""
 import json, os, shutil, signal, subprocess, sys, threading, time, traceback, urllib.error, urllib.request
 from pathlib import Path
-from . import campur, naskah, otak, suara, t4, tonton, video
+from . import campur, naskah, otak, retensi, suara, t4, tonton, video
 from .agen import Catatan
 from .jalan import simpan
 
@@ -74,6 +74,7 @@ def kirim_naskah(t, P, kabar, catat, n, bahan, produk):
             if g: raise RuntimeError("Naskah belum sesuai setelah tiga kali: " + "; ".join(g[:3]))
             break
         n = catat("Merevisi naskah", "Agent Copywriter", lambda: naskah.perbaiki(n, g + nilai["temuan"], t["mode"], bahan, arahan_lengkap(t), produk))
+    uji = retensi.baca().get("uji") or {}; n["uji"] = dict(rumus=str(n.get("rumus_hook", ""))[:80], yang_diuji=uji.get("yang_diuji", ""))
     n["mode"], n["checker"] = t["mode"], nilai; n["caption"] = " ".join([n.get("caption", "").strip(), *n.get("hashtag", [])]).strip(); n["hashtag"] = []
     if t.get("revisi") is None: simpan(P / "naskah.json", n)  # Saat revisi, naskah lama disimpan supaya hanya kalimat yang berubah yang direkam ulang.
     studio("naskah", dict(id=t["id"], naskah=n, waktu=kabar.waktu()))
@@ -149,6 +150,22 @@ def belajar():
         except (Exception, SystemExit) as e: print("otak gagal:", type(e).__name__, str(e)[:200], flush=True); time.sleep(300)
 
 
+def belajar_retensi():
+    """Tiap tiga jam: ambil retensi semua akun TikTok yang tersambung, simpan di Studio, lalu perbarui resep naskah."""
+    while True:
+        rows = []
+        for a in retensi.akun():
+            try: rows += retensi.ambil(a)
+            except retensi.PerluMasuk: telegram(f"masuk-{a}", f"Sambungan TikTok @{a} perlu login ulang. Jalankan di terminal VPS: ~/agents/evaluator/sambung-tiktok {a}")
+            except Exception as e: print("retensi", a, "gagal:", type(e).__name__, str(e)[:200], flush=True)
+        try:
+            if rows:
+                cocok = studio("retensi", dict(video=rows)); r = retensi.perbarui(cocok["rows"]); studio("resep", retensi.baca())
+                if r: print("resep diperbarui dari", r["video"], "video, detik 10:", r["kini"], flush=True)
+            time.sleep(3 * 3600)
+        except (Exception, SystemExit) as e: print("belajar retensi gagal:", type(e).__name__, str(e)[:300], flush=True); time.sleep(1200)
+
+
 def lapor_mesin():
     """Sisa unit Colab untuk layar Studio. Saat T4 menyala diperbarui lebih sering."""
     while True:
@@ -212,4 +229,4 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, berhenti)
     # Dua naskah berjalan bersamaan. Kunci per agent membuat keduanya bergantian seperti ban berjalan.
     for _ in range(2): threading.Thread(target=antrean, args=("naskah", tulis), daemon=True).start()
-    threading.Thread(target=belajar, daemon=True).start(); threading.Thread(target=lapor_mesin, daemon=True).start(); threading.Thread(target=cari_ide, daemon=True).start(); antrean("video", buat)
+    threading.Thread(target=belajar, daemon=True).start(); threading.Thread(target=belajar_retensi, daemon=True).start(); threading.Thread(target=lapor_mesin, daemon=True).start(); threading.Thread(target=cari_ide, daemon=True).start(); antrean("video", buat)
